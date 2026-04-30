@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=20", "pnpm": ">=9" },
+  "engines": {
+    "node": ">=20",
+    "pnpm": ">=9"
+  },
   "scripts": {
     "lint": "biome check .",
     "format": "biome format --write .",
@@ -13,5 +16,9 @@
     "dev": "echo 'configured in Task 1.7'",
     "e2e": "pnpm --filter @cloudeclaw/e2e test"
   },
-  "packageManager": "pnpm@9.0.0"
+  "packageManager": "pnpm@9.0.0",
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "typescript": "^6.0.3"
+  }
 }
