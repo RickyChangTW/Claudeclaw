@@ -336,62 +336,105 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ---
 
-## 6. Session 復原指引（2026-04-30 重啟用）
+## 6. Session 復原指引（2026-04-30 — Group 1 進行中）
 
-**目前進度（最後更新：2026-04-30，使用者剛 commit plan，準備重啟 session）：**
+**目前進度（最後更新：2026-04-30，Group 1 完成 6/7，剛 commit checkpoint 準備重啟）：**
 
 | 階段 | 狀態 |
 |---|---|
-| Phase 0：設計（訪談 + 6 個 spec 章節 + 全文 self-review） | ✅ 完成 + commit |
-| Phase 1：撰寫 spec（`docs/superpowers/specs/2026-04-30-cloudeclaw-design.md`，16 章） | ✅ 完成 + commit + final approval |
-| Phase 2：撰寫 plan（`docs/superpowers/plans/2026-04-30-cloudeclaw-phase0.md`，7 個 group / 9 個段落 / 66 個 task） | ✅ 完成 + commit |
-| Phase 2 post-write 自審（4 個 batch） | ✅ 全通過 + 所有 inline 修補 + commit |
-| **使用者 final approval（plan 整體）** | ⬜ **下一步** |
-| 選擇執行模式（subagent-driven / inline） | ⬜ |
-| Phase 3：實作（依 plan 執行 66 個 task） | ⬜ |
+| Phase 0：設計（訪談 + 6 個 spec 章節） | ✅ 完成 + commit |
+| Phase 1：撰寫 spec（16 章） | ✅ 完成 + final approval |
+| Phase 2：撰寫 plan（7 group / 66 task） + 4-batch self-review | ✅ 全通過 + commit |
+| **Phase 3：實作（subagent-driven 模式）** | 🟡 **進行中** |
+|   ├─ Group 1（project skeleton, 7 task） | 🟡 6/7 done |
+|   ├─ Group 2（shared contracts, 5 task） | ⬜ |
+|   ├─ Group 3a（daemon tracer-bullet, 11 task） | ⬜ |
+|   ├─ Group 3b（daemon hardening, 13 task） | ⬜ |
+|   ├─ Group 4（frontend skeleton, 7 task） | ⬜ |
+|   ├─ Group 5a（frontend components 1/2, 5 task） | ⬜ |
+|   ├─ Group 5b（frontend components 2/2, 6 task） | ⬜ |
+|   ├─ Group 6（wiring + hello world, 6 task） | ⬜ |
+|   └─ Group 7（quality gates, 6 task） | ⬜ |
 | Phase 4：驗證與交付 | ⬜ |
+
+### Group 1 完成清單
+
+| Task | Status | 主要 commits |
+|---|---|---|
+| 1.1 pnpm workspace | ✅ | `d731ceb` + `98b888c` (`coverage/` + `*.tsbuildinfo` gitignore) |
+| 1.2 TS strict + Biome | ✅ | `de1afb4`（Biome 2.x→pin `^1.9.4`） |
+| 1.3 packages/shared | ✅ | `0db6250` |
+| 1.4 packages/daemon | ✅ | `27dc63d` + `15abc9f`（shared exports `default`）+ `a354686`（vitest `pool: 'vmThreads'`） |
+| 1.5 packages/web | ✅ | `0568ef7` + `db14dbf`（`tsc --noEmit` + `import type { JSX }`） |
+| 1.6 packages/e2e | ✅ | `52b13ca` + `adcda27`（test-results gitignore）+ `3c379dd`（`noEmit: true` + scoped ignore） |
+| **1.7 root `pnpm dev`** | ⬜ | 接續做這個 |
+
+---
+
+### Worktree 與授權
+
+- **Worktree path**：`D:\workspace\CloudeClaw\.worktrees\phase0`
+- **Branch**：`feature/phase0`
+- **最新 commit**：`3c379dd`（執行 `git -C .worktrees/phase0 log --oneline -10` 看完整歷史）
+- **執行授權**（使用者多輪確認）：在 `D:\workspace\CloudeClaw\` 全目錄下所有 file / pnpm / git / 背景程序操作預先授權，subagent prompt 都要帶這段；不需 ask user
 
 ---
 
 ### 重啟後新 session 要做的事
 
-**標準流程（CLAUDE.md 接續 session 流程已涵蓋）：**
+**標準流程：**
 
-1. 讀 `CLAUDE.md`（會自動載入）
-2. 讀 `D:/workspace/CloudeClaw/PROGRESS.md`（本檔）
-3. 摘要當前狀態給使用者：「Plan + 自審完成、已 commit；下一步是 final approval + 選擇執行模式」
-4. **不要直接動工**；先確認使用者是否要：
-   - (a) 最後再讀 plan 一輪確認（plan 共 ~4500 行，可給簡短 group 摘要）
-   - (b) 直接 final approval → 進執行
-5. 使用者確認執行後，依下方「執行模式選項」進。
+1. 讀 `CLAUDE.md`（自動載入）+ 本檔（PROGRESS.md）
+2. 摘要給使用者：「Group 1 完成 6/7，下一步 Task 1.7（root `pnpm dev` 並跑 daemon + web 同時）」
+3. 確認使用者要 (a) 直接做 Task 1.7 或 (b) 看 worktree 狀態 / 改順序
+4. 接續執行使用 `superpowers:subagent-driven-development` skill
 
-### 執行模式選項（writing-plans skill 終點交接）
+### Subagent-driven 執行流程（已建立的工作模式）
 
-| 模式 | 內容 | 對應 sub-skill |
-|---|---|---|
-| **subagent-driven**（推薦） | 每個 task 派一個 fresh subagent 執行，主 session 在 task 之間 review | `superpowers:subagent-driven-development` |
-| **inline** | 所有 task 在同一 session 執行，定期 checkpoint | `superpowers:executing-plans` |
+每個 task 三段式：
+1. **Implementer subagent**（`general-purpose`，model `sonnet`）— 帶 plan 全文 + worktree path + pre-authorization 段 + carry-forward 注意事項
+2. **Spec compliance reviewer**（`general-purpose`，model `sonnet`）— 獨立 verify file content 與 commit
+3. **Code quality reviewer**（`superpowers:code-reviewer`，model `sonnet`）— 帶 BASE_SHA / HEAD_SHA 做品質審
 
-兩種都會建立 git worktree（`superpowers:using-git-worktrees`）做隔離。
+每段 prompt 開頭都要列出：
+- Pre-authorization paragraph（全範圍授權）
+- Working directory（`.worktrees\phase0`）
+- 既有 commit 歷史（讓 subagent 知道前置）
+- 預期 deviation / carry-forward 項
+
+完成 task 後：
+- 更新 plan 文件對應 step `[ ] → [x]` + 日期 + commit SHA 註記（在 master 工作目錄編輯）
+- 更新 TodoWrite
+- 進下一個 task
+
+### Plan 中的 carry-forward 提醒（執行各 task 時帶進 implementer prompt）
+
+- **vitest pool**：每個新 vitest config 都加 `pool: 'vmThreads'`（Windows + node-pty 相容）
+- **node-pty (Task 3b.4)**：用 `import pty from 'node-pty'` (default)，不是 named — 因為 node-pty 是 CJS 且 types 全在 default export
+- **`noUncheckedIndexedAccess: true`**：`array[i]` 是 `T | undefined`；Backlog/SessionTree 寫 loop 要用 `for...of` 或顯式 `if (item) {}`
+- **vite proxy `localhost:8787`**：Group 3 daemon port 確認後核對 vite.config.ts proxy
+- **Group 6 playwright config**：要加 `webServer` 並重對 baseURL
+- **Plan 內小錯**：執行中已發現 `tsc -b` 在 web 不可用（要 `tsc --noEmit`）；Biome 2.x 與 plan 1.9.4 schema 不容（pin 1.9.4）；e2e tsconfig `types: ["node"]` 要 `@types/node` devDep
 
 ### 給接手 Claude 的注意事項
 
 - **絕對不要重做設計 / 訪談 / spec / plan**。已凍結 commit 過。
-- **所有凍結決策**（D1–D24 + PD1–PD5）見本檔上方第 3 節 + CLAUDE.md。
-- **Plan 修補紀錄**見本檔「Phase 2: C. Post-write」4 個 batch sub-bullet。
-- **工作節奏**：CLAUDE.md「工作節奏：先列步驟，再逐項執行」+ feedback memory `feedback_plan_then_execute.md`。
-- **註記要寫進持久檔**：feedback memory `feedback_persistent_audit_notes.md`。
-- **Session context 風險**：CLAUDE.md「🛡️ Session context 風險管理」+ feedback memory `feedback_session_checkpointing.md`。
-- 如果使用者直接說「請接續工作」，回報目前狀態 + 列出 4 個下一步選項，不要自行往下兩三步。
+- **所有凍結決策**（D1–D24 + PD1–PD5）見本檔第 3 節 + CLAUDE.md。
+- 不要刪除 worktree。Group 1 還沒完成、Group 2–7 全在這 worktree 跑。
+- 如果使用者直接說「請接續工作」，先看 plan 檔案找到第一個 unchecked `[ ]`，從那裡接。
+- **工作節奏**：CLAUDE.md「先列步驟、逐項執行」+ feedback memory `feedback_plan_then_execute.md`。
+- **每 task 完成立即勾選 plan 文件 + TodoWrite**，不批次。
+- Subagent prompt 開頭要寫 pre-authorization 段（已建立慣例）。
 
-### 關鍵檔案（接手 Claude 必看路徑）
+### 關鍵檔案
 
 | 檔案 | 內容 |
 |---|---|
-| `CLAUDE.md` | 專案指引、凍結決策、工作節奏約定 |
-| `PROGRESS.md`（本檔） | 詳細進度與每階段註記 |
-| `docs/superpowers/specs/2026-04-30-cloudeclaw-design.md` | 設計 spec（已 commit） |
-| `docs/superpowers/plans/2026-04-30-cloudeclaw-phase0.md` | 實作 plan（已 commit）|
+| `CLAUDE.md` | 專案指引、凍結決策、工作節奏、當前狀態快照 |
+| `PROGRESS.md`（本檔） | 詳細進度與每 task 註記 |
+| `docs/superpowers/specs/2026-04-30-cloudeclaw-design.md` | 設計 spec |
+| `docs/superpowers/plans/2026-04-30-cloudeclaw-phase0.md` | 實作 plan（每 task step 已勾選到 1.6 末） |
+| `.worktrees/phase0/` | 實作 worktree（Group 1–7 在此）|
 | `~/.claude/projects/D--workspace-CloudeClaw/memory/MEMORY.md` | feedback memory 索引 |
 
 ---

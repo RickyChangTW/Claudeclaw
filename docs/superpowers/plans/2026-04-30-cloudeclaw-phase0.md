@@ -179,20 +179,20 @@
 - Create: `.nvmrc`
 - Create: `.gitignore`
 
-- [ ] **Step 1: Verify pnpm is installed**
+- [x] **Step 1: Verify pnpm is installed** (2026-04-30)
 
 ```bash
 pnpm --version
 ```
 Expected: a version string ≥ 9. If not installed: `npm install -g pnpm`.
 
-- [ ] **Step 2: Create `.nvmrc`**
+- [x] **Step 2: Create `.nvmrc`** (2026-04-30)
 
 ```
 20
 ```
 
-- [ ] **Step 3: Create `.gitignore`**
+- [x] **Step 3: Create `.gitignore`** (2026-04-30; appended to existing file that already had `.worktrees/`+`.claude/`; later commit `98b888c` added `coverage/`+`*.tsbuildinfo` per code-review feedback)
 
 ```
 node_modules/
@@ -205,7 +205,7 @@ dist/
 !.env.example
 ```
 
-- [ ] **Step 4: Create root `package.json`**
+- [x] **Step 4: Create root `package.json`** (2026-04-30)
 
 ```json
 {
@@ -227,21 +227,21 @@ dist/
 }
 ```
 
-- [ ] **Step 5: Create `pnpm-workspace.yaml`**
+- [x] **Step 5: Create `pnpm-workspace.yaml`** (2026-04-30)
 
 ```yaml
 packages:
   - 'packages/*'
 ```
 
-- [ ] **Step 6: Run smoke check**
+- [x] **Step 6: Run smoke check** (2026-04-30; pnpm 10.33.2 installed globally first)
 
 ```bash
 pnpm install
 ```
 Expected: completes without error; creates `pnpm-lock.yaml`.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit** (2026-04-30; SHA `d731ceb`)
 
 ```bash
 git add .nvmrc .gitignore package.json pnpm-workspace.yaml pnpm-lock.yaml
@@ -257,13 +257,13 @@ git commit -m "chore: init pnpm workspace"
 - Create: `biome.json`
 - Modify: `package.json` (devDependencies)
 
-- [ ] **Step 1: Install Biome + TypeScript at root**
+- [x] **Step 1: Install Biome + TypeScript at root** (2026-04-30; default `pnpm add` first pulled `@biomejs/biome@2.4.13` which broke against plan's `1.9.4` schema → controller pinned to `^1.9.4`. TypeScript resolved `^6.0.3`.)
 
 ```bash
 pnpm add -D -w typescript @biomejs/biome
 ```
 
-- [ ] **Step 2: Create `tsconfig.base.json`**
+- [x] **Step 2: Create `tsconfig.base.json`** (2026-04-30; verbatim per plan — code-review noted `lib: ["ES2022","DOM"]` requires daemon to override at Task 1.4)
 
 ```json
 {
@@ -287,7 +287,7 @@ pnpm add -D -w typescript @biomejs/biome
 }
 ```
 
-- [ ] **Step 3: Create `biome.json`**
+- [x] **Step 3: Create `biome.json`** (2026-04-30; verbatim per plan; schema URL stays `1.9.4`)
 
 ```json
 {
@@ -315,21 +315,21 @@ pnpm add -D -w typescript @biomejs/biome
 }
 ```
 
-- [ ] **Step 4: Verify lint runs**
+- [x] **Step 4: Verify lint runs** (2026-04-30; actual output `Checked 3 files in 7ms. No fixes applied.` — Biome counts root config files; exit 0)
 
 ```bash
 pnpm lint
 ```
 Expected: `Checked 0 files.` (no source files to lint yet) and exit code 0.
 
-- [ ] **Step 5: Verify type-check passes**
+- [x] **Step 5: Verify type-check passes** (2026-04-30; exit 0 — `No projects matched the filters`, expected)
 
 ```bash
 pnpm type-check
 ```
 Expected: exit code 0 (no packages yet, `pnpm -r` is a no-op).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit** (2026-04-30; SHA `de1afb4`)
 
 ```bash
 git add tsconfig.base.json biome.json package.json pnpm-lock.yaml
@@ -345,7 +345,7 @@ git commit -m "chore: add TS strict base config and Biome"
 - Create: `packages/shared/tsconfig.json`
 - Create: `packages/shared/src/index.ts`
 
-- [ ] **Step 1: Create `packages/shared/package.json`**
+- [x] **Step 1: Create `packages/shared/package.json`** (2026-04-30; code-review noted `exports` lacks `default` condition — to be added in Task 1.4)
 
 ```json
 {
@@ -365,7 +365,7 @@ git commit -m "chore: add TS strict base config and Biome"
 }
 ```
 
-- [ ] **Step 2: Create `packages/shared/tsconfig.json`**
+- [x] **Step 2: Create `packages/shared/tsconfig.json`** (2026-04-30)
 
 ```json
 {
@@ -375,7 +375,7 @@ git commit -m "chore: add TS strict base config and Biome"
 }
 ```
 
-- [ ] **Step 3: Create `packages/shared/src/index.ts`**
+- [x] **Step 3: Create `packages/shared/src/index.ts`** (2026-04-30)
 
 ```typescript
 export {};
@@ -383,21 +383,21 @@ export {};
 
 (Real types arrive in Group 2.)
 
-- [ ] **Step 4: Install at workspace root**
+- [x] **Step 4: Install at workspace root** (2026-04-30; `packages/shared: {}` entry added)
 
 ```bash
 pnpm install
 ```
 Expected: `@cloudeclaw/shared` registered in lockfile.
 
-- [ ] **Step 5: Verify type-check passes**
+- [x] **Step 5: Verify type-check passes** (2026-04-30; exit 0)
 
 ```bash
 pnpm --filter @cloudeclaw/shared exec tsc --noEmit
 ```
 Expected: no output (success, exit 0).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit** (2026-04-30; SHA `0db6250`)
 
 ```bash
 git add packages/shared pnpm-lock.yaml
@@ -416,7 +416,7 @@ git commit -m "chore: scaffold @cloudeclaw/shared package"
 - Create: `packages/daemon/src/main.ts`
 - Create: `packages/daemon/src/index.test.ts`
 
-- [ ] **Step 1: Create `packages/daemon/package.json`**
+- [x] **Step 1: Create `packages/daemon/package.json`** (2026-04-30; resolved vitest@2.1.9 / tsx@4.21.0 / @types/node@20.19.39)
 
 ```json
 {
@@ -442,7 +442,7 @@ git commit -m "chore: scaffold @cloudeclaw/shared package"
 }
 ```
 
-- [ ] **Step 2: Create `packages/daemon/tsconfig.json`**
+- [x] **Step 2: Create `packages/daemon/tsconfig.json`** (2026-04-30; `lib: ["ES2022"]` no DOM as Task 1.2 review recommended)
 
 ```json
 {
@@ -457,7 +457,7 @@ git commit -m "chore: scaffold @cloudeclaw/shared package"
 }
 ```
 
-- [ ] **Step 3: Create `packages/daemon/vitest.config.ts`**
+- [x] **Step 3: Create `packages/daemon/vitest.config.ts`** (2026-04-30; later commit `a354686` added `pool: 'vmThreads'` per code-review for Windows + node-pty compat)
 
 ```typescript
 import { defineConfig } from 'vitest/config';
@@ -467,7 +467,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 4: Write the failing test**
+- [x] **Step 4: Write the failing test** (2026-04-30)
 
 `packages/daemon/src/index.test.ts`:
 
@@ -482,7 +482,7 @@ describe('daemon entry', () => {
 });
 ```
 
-- [ ] **Step 5: Install + run test, expect fail**
+- [x] **Step 5: Install + run test, expect fail** (2026-04-30; observed `Error: Failed to load url ./index.js`)
 
 ```bash
 pnpm install
@@ -490,7 +490,7 @@ pnpm --filter @cloudeclaw/daemon test
 ```
 Expected: FAIL — module `./index.js` does not export `greet`.
 
-- [ ] **Step 6: Implement `src/index.ts`**
+- [x] **Step 6: Implement `src/index.ts`** (2026-04-30)
 
 ```typescript
 export function greet(): string {
@@ -498,7 +498,7 @@ export function greet(): string {
 }
 ```
 
-- [ ] **Step 7: Implement `src/main.ts`**
+- [x] **Step 7: Implement `src/main.ts`** (2026-04-30)
 
 ```typescript
 import { greet } from './index.js';
@@ -506,21 +506,21 @@ import { greet } from './index.js';
 console.log(greet());
 ```
 
-- [ ] **Step 8: Run test, expect pass**
+- [x] **Step 8: Run test, expect pass** (2026-04-30; 1 passed)
 
 ```bash
 pnpm --filter @cloudeclaw/daemon test
 ```
 Expected: 1 passed.
 
-- [ ] **Step 9: Verify dev mode boots**
+- [x] **Step 9: Verify dev mode boots** (2026-04-30; logged `CloudeClaw daemon ready`, killed cleanly)
 
 ```bash
 pnpm --filter @cloudeclaw/daemon dev
 ```
 Expected: tsx watch starts; logs `CloudeClaw daemon ready`. Ctrl+C to stop.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit** (2026-04-30; SHA `27dc63d` for main; followed by `15abc9f` shared-exports default + `a354686` vmThreads pin)
 
 ```bash
 git add packages/daemon pnpm-lock.yaml
@@ -545,7 +545,7 @@ git commit -m "chore: scaffold @cloudeclaw/daemon with smoke test"
 - Create: `packages/web/src/styles/globals.css`
 - Create: `packages/web/src/test-setup.ts`
 
-- [ ] **Step 1: Create `packages/web/package.json`**
+- [x] **Step 1: Create `packages/web/package.json`** (2026-04-30; later commit `db14dbf` changed `build` script `tsc -b → tsc --noEmit` per code-review — `tsc -b` would fail without `composite`)
 
 ```json
 {
@@ -580,7 +580,7 @@ git commit -m "chore: scaffold @cloudeclaw/daemon with smoke test"
 }
 ```
 
-- [ ] **Step 2: Create `packages/web/tsconfig.json`**
+- [x] **Step 2: Create `packages/web/tsconfig.json`** (2026-04-30)
 
 ```json
 {
@@ -594,7 +594,7 @@ git commit -m "chore: scaffold @cloudeclaw/daemon with smoke test"
 }
 ```
 
-- [ ] **Step 3: Create `packages/web/vite.config.ts`**
+- [x] **Step 3: Create `packages/web/vite.config.ts`** (2026-04-30)
 
 ```typescript
 import react from '@vitejs/plugin-react';
@@ -614,7 +614,7 @@ export default defineConfig({
 
 (Daemon port 8787 is a placeholder finalised in Group 3.)
 
-- [ ] **Step 4: Create `packages/web/index.html`**
+- [x] **Step 4: Create `packages/web/index.html`** (2026-04-30)
 
 ```html
 <!doctype html>
@@ -631,7 +631,7 @@ export default defineConfig({
 </html>
 ```
 
-- [ ] **Step 5: Tailwind setup**
+- [x] **Step 5: Tailwind setup** (2026-04-30; tailwind.config.ts + postcss.config.js + globals.css)
 
 `packages/web/tailwind.config.ts`:
 
@@ -660,7 +660,7 @@ export default {
 @tailwind utilities;
 ```
 
-- [ ] **Step 6: Create `packages/web/src/App.tsx`**
+- [x] **Step 6: Create `packages/web/src/App.tsx`** (2026-04-30; later commit `db14dbf` added `import type { JSX } from 'react'` for React-19 forward-safety)
 
 ```typescript
 export function App(): JSX.Element {
@@ -668,7 +668,7 @@ export function App(): JSX.Element {
 }
 ```
 
-- [ ] **Step 7: Create `packages/web/src/main.tsx`**
+- [x] **Step 7: Create `packages/web/src/main.tsx`** (2026-04-30)
 
 ```typescript
 import React from 'react';
@@ -685,7 +685,7 @@ ReactDOM.createRoot(rootEl).render(
 );
 ```
 
-- [ ] **Step 8: Vitest config + setup**
+- [x] **Step 8: Vitest config + setup** (2026-04-30; vitest.config.ts also adds `pool: 'vmThreads'` per Task 1.4 review)
 
 `packages/web/vitest.config.ts`:
 
@@ -709,7 +709,7 @@ export default defineConfig({
 import '@testing-library/jest-dom/vitest';
 ```
 
-- [ ] **Step 9: Write the failing test**
+- [x] **Step 9: Write the failing test** (2026-04-30; written together with App.tsx — implicit red→green per plan note)
 
 `packages/web/src/App.test.tsx`:
 
@@ -726,7 +726,7 @@ describe('App', () => {
 });
 ```
 
-- [ ] **Step 10: Install + run test**
+- [x] **Step 10: Install + run test** (2026-04-30; 1 passed)
 
 ```bash
 pnpm install
@@ -734,14 +734,14 @@ pnpm --filter @cloudeclaw/web test
 ```
 Expected: 1 passed.
 
-- [ ] **Step 11: Verify dev server boots**
+- [x] **Step 11: Verify dev server boots** (2026-04-30; logged `Local: http://localhost:5173/`, killed cleanly)
 
 ```bash
 pnpm --filter @cloudeclaw/web dev
 ```
 Expected: Vite logs `Local: http://localhost:5173`. Open it → see `Hello CloudeClaw` on a dark background. Ctrl+C to stop.
 
-- [ ] **Step 12: Commit**
+- [x] **Step 12: Commit** (2026-04-30; SHA `0568ef7` main; `db14dbf` follow-up fixes)
 
 ```bash
 git add packages/web pnpm-lock.yaml
@@ -758,7 +758,7 @@ git commit -m "chore: scaffold @cloudeclaw/web with React + Vite + Tailwind"
 - Create: `packages/e2e/playwright.config.ts`
 - Create: `packages/e2e/tests/smoke.spec.ts`
 
-- [ ] **Step 1: Create `packages/e2e/package.json`**
+- [x] **Step 1: Create `packages/e2e/package.json`** (2026-04-30; deviation: also added `@types/node@^20.0.0` to satisfy `tsconfig.types: ["node", ...]`)
 
 ```json
 {
@@ -776,7 +776,7 @@ git commit -m "chore: scaffold @cloudeclaw/web with React + Vite + Tailwind"
 }
 ```
 
-- [ ] **Step 2: Create `packages/e2e/tsconfig.json`**
+- [x] **Step 2: Create `packages/e2e/tsconfig.json`** (2026-04-30; later commit `3c379dd` added `noEmit: true` for self-documentation)
 
 ```json
 {
@@ -789,7 +789,7 @@ git commit -m "chore: scaffold @cloudeclaw/web with React + Vite + Tailwind"
 }
 ```
 
-- [ ] **Step 3: Create `packages/e2e/playwright.config.ts`**
+- [x] **Step 3: Create `packages/e2e/playwright.config.ts`** (2026-04-30; webServer config deferred to Group 6 per plan)
 
 ```typescript
 import { defineConfig } from '@playwright/test';
@@ -801,7 +801,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Step 4: Create placeholder spec**
+- [x] **Step 4: Create placeholder spec** (2026-04-30; `test.skip` per plan)
 
 `packages/e2e/tests/smoke.spec.ts`:
 
@@ -814,21 +814,21 @@ test.skip('group 1 placeholder', () => {
 });
 ```
 
-- [ ] **Step 5: Install Playwright + browser**
+- [x] **Step 5: Install Playwright + browser** (2026-04-30; resolved `@playwright/test@1.59.1` within `^1.48.0`; Chromium downloaded to user cache outside repo)
 
 ```bash
 pnpm install
 pnpm --filter @cloudeclaw/e2e exec playwright install chromium
 ```
 
-- [ ] **Step 6: Run E2E**
+- [x] **Step 6: Run E2E** (2026-04-30; 1 skipped, exit 0)
 
 ```bash
 pnpm --filter @cloudeclaw/e2e test
 ```
 Expected: `1 skipped`, exit 0.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit** (2026-04-30; SHA `52b13ca` main; followed by `adcda27` gitignore + `3c379dd` cleanup)
 
 ```bash
 git add packages/e2e pnpm-lock.yaml

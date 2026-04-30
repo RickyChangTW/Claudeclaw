@@ -153,27 +153,47 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-04-30，**使用者剛 commit plan + 自審結果，準備重啟 session**
+**最後更新**：2026-04-30，**Phase 3 執行中：Group 1 完成 6/7（Tasks 1.1–1.6 done，1.7 待做），subagent-driven 模式**
 
-**所在位置**：Phase 2 完整完成（plan 寫完 + 4-batch self-review + 所有 inline 修補 + git commit）。等使用者 final approval 與執行模式選擇。
+**所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行（每 task 派 implementer subagent → spec compliance review → code quality review → 勾稽完成）。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
 
 **重啟後立刻做**（不要跳過）：
 1. 讀本檔（CLAUDE.md）+ `D:/workspace/CloudeClaw/PROGRESS.md`
-2. 摘要給使用者：「Plan + 自審完成、已 commit；下一步是 final approval + 選擇執行模式（subagent-driven 或 inline）」
-3. **不要直接動工**，等使用者明示要 (a) 再讀 plan / (b) 直接 approval。
-4. 一旦 approval：依「writing-plans skill 終點交接」啟動對應 sub-skill：
-   - `superpowers:subagent-driven-development`（推薦）
-   - `superpowers:executing-plans`（連線執行）
-5. 兩種模式都會用 `superpowers:using-git-worktrees` 建 worktree。
+2. 摘要給使用者：「Group 1 已完成 6/7 task（pnpm workspace + TS + Biome + shared/daemon/web/e2e 4 個 package），下一步是 Task 1.7（root `pnpm dev` 並跑 daemon + web）」
+3. 先確認使用者要不要：
+   - (a) 直接接 Task 1.7，或
+   - (b) 先檢視 worktree 狀態 / commit 歷史
+4. 接續執行使用 `superpowers:subagent-driven-development` skill（已在當前 session 啟動過）。
+5. **不要重複前 6 個 task**，已 commit。
 
-**完整詳細狀態**：見 `PROGRESS.md` 第 6 節「Session 復原指引（2026-04-30 重啟用）」（含每 batch 修補紀錄、執行模式選項、給接手 Claude 的注意事項）。
+**Worktree 操作授權**（使用者已給）：
+- 在 `D:\workspace\CloudeClaw\` 全目錄下所有 file / pnpm / git / 背景程序操作預先授權，無需請示
+- 此授權同樣適用於派出去的所有 subagent — 把 pre-approval 段落寫進每個 implementer / reviewer prompt
 
-**Plan 修補總計**（4-batch 自審累計）：
+**Group 1 進度**（worktree branch `feature/phase0`，最新 commit `3c379dd`）：
+| Task | Status | 主要 commits |
+|---|---|---|
+| 1.1 pnpm workspace | ✅ | `d731ceb` + `98b888c`（補 coverage / *.tsbuildinfo gitignore） |
+| 1.2 TS strict + Biome | ✅ | `de1afb4`（Biome 2.x 漂移已 pin 1.9.4） |
+| 1.3 packages/shared | ✅ | `0db6250` |
+| 1.4 packages/daemon | ✅ | `27dc63d` + `15abc9f`（shared exports default）+ `a354686`（vitest pool vmThreads） |
+| 1.5 packages/web | ✅ | `0568ef7` + `db14dbf`（tsc --noEmit + 顯式 JSX type） |
+| 1.6 packages/e2e | ✅ | `52b13ca` + `adcda27`（test-results gitignore）+ `3c379dd`（noEmit + scoped ignore） |
+| **1.7 root `pnpm dev`** | ⬜ | 計劃在 plan 行 840+ |
+
+**Plan 中需要 implementer 注意的 carry-forward 事項**：
+- `pool: 'vmThreads'` 套用到所有 vitest config（已在 daemon + web 套；shared / 將來新增的也要套）
+- node-pty (Task 3b.4) 用 default import：`import pty from 'node-pty'`
+- `noUncheckedIndexedAccess: true` → `array[i]` 是 `T | undefined`，Backlog/SessionTree 寫迴圈要小心
+- vite proxy `localhost:8787` 在 Group 3 daemon 確認 port 後校對
+- Group 6 `playwright.config.ts` 加 `webServer` 並重對 baseURL
+
+**Plan 修補總計**（4-batch 自審 + 執行中發現累計）：
 - 3 個 spec coverage gap（§11 disk-full / Settings REST / SettingsModal Agents 區塊）
 - 19 處 placeholder 改完整 code
 - 4 個 runtime bug
 - 3 個 type 不一致
-- 2 個文件對齊
+- 執行中發現：`tsc -b` 在 web 會失敗（Task 1.5 改 `tsc --noEmit`）；Biome 2.x 漂移需 pin 1.9.4；e2e 的 `tsconfig.types: ["node"]` 需要 `@types/node` devDep
 - HttpServerOpts / SpawnerOpts / RestDeps wiring 演進在每個 task 都列 cumulative
 
 **Memory 檔案**：
@@ -181,8 +201,6 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 - `feedback_plan_then_execute.md` — 多步任務先建 checklist
 - `feedback_persistent_audit_notes.md` — 審閱註記寫進 PROGRESS.md 不只 chat
 
-**新增決策**：D23（多 agent + 跨類型 spawn）、D24（β 路線 Phase 0 Claude-only + AgentAdapter day-one）
+**核心決策**：D1–D24 + PD1–PD5 全部凍結，重新 session 不要重議。
 
-**新增工作節奏約定**：見「工作節奏：先列步驟，再逐項執行」章節，套用到所有多步任務
-
-**Visual companion 伺服器**：已停止（`.superpowers/brainstorm/.../state/server-stopped`）。Phase 1 之後純文字審 spec 即可，不需重啟
+**Visual companion 伺服器**：已停止；Phase 3 不需要
