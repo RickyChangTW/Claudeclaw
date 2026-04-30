@@ -1,0 +1,5 @@
+# Git worktrees (created by superpowers using-git-worktrees skill)
+.worktrees/
+
+# Claude Code local project data
+.claude/
