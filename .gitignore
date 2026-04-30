@@ -13,3 +13,7 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Test coverage and TS incremental build artifacts
+coverage/
+*.tsbuildinfo
