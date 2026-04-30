@@ -379,7 +379,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | **plan §2.4 修補** | ✅ | master `f9b2363`（zod v4 沒 `.deepPartial()`，改 nested `.partial()`，避免 Task 2.4 runtime 炸） |
 | 2.3 WS event types | ✅ | `4ccc3ca`（11 ServerEvent + 3 ClientMessage variants） |
 | 2.4 REST contracts + tests | ✅ | `8a4d444`（4 tests）+ `4edc12a`（zod v4 `z.record(K,V)` 兩參數修正）+ `1d31172`（Biome 整理） |
-| **batch 2 plan 修補** | ✅ | master `<see next checkpoint>`（plan line 1289 改成 `z.record(z.string(), z.string())` 並加 v4 註記） |
+| **batch 2 plan 修補** | ✅ | master `e1e66b0`（plan line 1289 改成 `z.record(z.string(), z.string())` 並加 v4 註記） |
 | 2.5 Daemon-side cross-package import smoke | ⬜ | 第 3 batch |
 
 ---
