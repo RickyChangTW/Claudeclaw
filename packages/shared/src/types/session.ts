@@ -1,11 +1,6 @@
 import type { AgentType, ReportMode, SpawnSource } from './agent.js';
 
-export type SessionStatus =
-  | 'starting'
-  | 'running'
-  | 'idle'
-  | 'terminated'
-  | 'crashed';
+export type SessionStatus = 'starting' | 'running' | 'idle' | 'terminated' | 'crashed';
 
 export interface SessionNode {
   id: string;

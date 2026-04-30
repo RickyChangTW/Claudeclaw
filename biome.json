@@ -1,7 +1,15 @@
 {
   "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
   "files": {
-    "ignore": ["node_modules", "dist", "pnpm-lock.yaml", ".cloudeclaw"]
+    "ignore": [
+      "node_modules",
+      "dist",
+      "pnpm-lock.yaml",
+      ".cloudeclaw",
+      "**/test-results",
+      "**/playwright-report",
+      "**/coverage"
+    ]
   },
   "formatter": {
     "enabled": true,
