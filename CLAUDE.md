@@ -153,27 +153,28 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-05-01，**Phase 3 執行中：Group 2 batch 2 完成（Tasks 2.1–2.4 + lint/zod-v4 fixups），下一步 batch 3 = Task 2.5 cross-package import smoke**
+**最後更新**：2026-05-01，**Phase 3 執行中：Group 2 完成 5/5（Tasks 2.1–2.5 全 done），下一步 Group 3a = Daemon tracer-bullet（11 task）**
 
-**所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行。Group 2 切成三 batch（2.1+2.2 / 2.3+2.4 / 2.5），每 batch 一 trio（implementer + spec compliance + code quality）。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
+**所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
 
 **重啟後立刻做**（不要跳過）：
 1. 讀本檔（CLAUDE.md）+ `D:/workspace/CloudeClaw/PROGRESS.md`
-2. 摘要給使用者：「Group 2 batch 2 完成（Tasks 2.1–2.4，shared 已有 agent/session/project/Settings/wsEvents/restContracts，共 7 tests pass，zod v4 全相容）。下一步 batch 3：Task 2.5（在 daemon 寫一個 cross-package import smoke test，驗證 shared 公共介面）」
-3. 先確認使用者要不要：
-   - (a) 直接接 batch 3（最後 1 task），或
-   - (b) 先檢視 batch 2 收尾狀態 / commit 歷史
+2. 摘要給使用者：「Group 2 全部完成（5/5 task：shared 已有完整 type 與 schema 公共介面，跨 package import 已驗證）。下一步 Group 3a：Daemon tracer-bullet（11 task：deps + logger / config / TokenAuth / AgentAdapter+FakeAdapter / Backlog / SessionTree / DiskWriter / Spawner / HttpServer+RestRouter / WSGateway / wire-up）」
+3. 先和使用者討論 Group 3a 的切片粒度（11 task 太多，可能要分 3–4 batch；不要直接派 implementer）
 4. 接續執行使用 `superpowers:subagent-driven-development` skill。
 5. **不要重複前面已完成的 task**，已 commit。
 
-**Group 2 重要 carry-forward**（每個 batch 3+ implementer prompt 必須帶）：
+**Group 2+ 重要 carry-forward**（每個 Group 3+ implementer prompt 必須帶）：
 - **zod 已是 v4（`^4.4.1`）**，不是 v3
 - `.deepPartial()` 不存在 → 用 nested `.partial()`（plan §2.4 已改）
 - `z.record()` **必須兩參數** `z.record(K, V)`（plan line 1289 已改）；單參 form 在 v4 是 TS error
 - v4 OK 的 API：`z.object`、`z.string`、`z.number`、`z.boolean`、`z.enum`、`z.array`、`z.literal`、`z.infer`、`.optional()`、`.nullable()`、`.partial()` (shallow)、`.min()`、`.max()`、`.int()`
 - vitest `pool: 'vmThreads'` 已套到 shared / daemon；新加 vitest config 都要有
 - Biome `files.ignore` 已加 `**/test-results`、`**/playwright-report`、`**/coverage`
+- Biome `organizeImports`：workspace 套件（`@cloudeclaw/*`）排在 npm 套件（`vitest` 等）之前。寫 test 時直接照 plan 順序，commit 前 lint 會自動 reorder
 - shared barrel 現有 6 個 `export *`：agent / session / project / settings / wsEvents / restContracts
+- daemon 已驗證可成功 import shared 的 value（`DEFAULT_SETTINGS`）與 type（`SessionNode`、`ServerEvent`），workspace 解析無問題
+- node-pty (Group 3 Task 3b.4) 用 `import pty from 'node-pty'`（default export，CJS）
 
 **Worktree 操作授權**（使用者已給）：
 - 在 `D:\workspace\CloudeClaw\` 全目錄下所有 file / pnpm / git / 背景程序操作預先授權，無需請示

@@ -1396,7 +1396,7 @@ git commit -m "feat(shared): add REST contract schemas and tests"
 **Files:**
 - Create: `packages/daemon/src/sharedImport.test.ts`
 
-- [ ] **Step 1: Write the test**
+- [x] **Step 1: Write the test** (2026-05-01; Biome `organizeImports` later moved `vitest` import below the `@cloudeclaw/shared` imports — workspace packages sort before npm packages by default. Plan keeps the original order for readability; the committed file uses Biome order.)
 
 `packages/daemon/src/sharedImport.test.ts`:
 
@@ -1429,14 +1429,14 @@ describe('@cloudeclaw/shared cross-package import', () => {
 });
 ```
 
-- [ ] **Step 2: Run daemon tests, expect pass**
+- [x] **Step 2: Run daemon tests, expect pass** (2026-05-01; 3 passed across 2 test files — existing `greet` 1 test + new sharedImport 2 tests. Plan wording "2 passed" was imprecise about test files vs test cases.)
 
 ```bash
 pnpm --filter @cloudeclaw/daemon test
 ```
-Expected: 2 passed (existing `greet` + new sharedImport tests).
+Expected: 3 passed across 2 test files (existing `greet` + 2 new sharedImport tests).
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit** (2026-05-01; SHA `bbedc2e`)
 
 ```bash
 git add packages/daemon
