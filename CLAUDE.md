@@ -153,17 +153,33 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-04-30，Phase 2 plan 自審 4 batch 全通過
+**最後更新**：2026-04-30，**使用者剛 commit plan + 自審結果，準備重啟 session**
 
-**所在位置**：Phase 2 post-write self-review 完成。Plan 文件 `docs/superpowers/plans/2026-04-30-cloudeclaw-phase0.md` 已修補到執行就緒狀態：
-- batch 1（§1+§2）✅ 通過，無修正
-- batch 2（§3a+§3b）✅ 通過，inline 補了 Gap A（disk-full）/ Gap B（settings routes）/ 9 處 placeholder / wiring 演進
-- batch 3（§4+§5a+§5b）✅ 通過，補了 reserved Agents 區塊 / 2 處 placeholder / 2 個 runtime bug / agentLabel 簽名
-- batch 4（§6+§7）✅ 通過，補了 8 處 placeholder（含 WSClient 全 class 重寫）/ ConnectionGate draft bug / Playwright multi-server / 3 份 coverage config
+**所在位置**：Phase 2 完整完成（plan 寫完 + 4-batch self-review + 所有 inline 修補 + git commit）。等使用者 final approval 與執行模式選擇。
 
-**下一步**：使用者最終看一輪 plan（如要） → final approval → 選 subagent-driven / inline 執行模式 → 進實作。
+**重啟後立刻做**（不要跳過）：
+1. 讀本檔（CLAUDE.md）+ `D:/workspace/CloudeClaw/PROGRESS.md`
+2. 摘要給使用者：「Plan + 自審完成、已 commit；下一步是 final approval + 選擇執行模式（subagent-driven 或 inline）」
+3. **不要直接動工**，等使用者明示要 (a) 再讀 plan / (b) 直接 approval。
+4. 一旦 approval：依「writing-plans skill 終點交接」啟動對應 sub-skill：
+   - `superpowers:subagent-driven-development`（推薦）
+   - `superpowers:executing-plans`（連線執行）
+5. 兩種模式都會用 `superpowers:using-git-worktrees` 建 worktree。
 
-**新增 feedback memory**：`feedback_persistent_audit_notes.md` —— 多步審閱要把註記寫進 PROGRESS.md，不只 chat。
+**完整詳細狀態**：見 `PROGRESS.md` 第 6 節「Session 復原指引（2026-04-30 重啟用）」（含每 batch 修補紀錄、執行模式選項、給接手 Claude 的注意事項）。
+
+**Plan 修補總計**（4-batch 自審累計）：
+- 3 個 spec coverage gap（§11 disk-full / Settings REST / SettingsModal Agents 區塊）
+- 19 處 placeholder 改完整 code
+- 4 個 runtime bug
+- 3 個 type 不一致
+- 2 個文件對齊
+- HttpServerOpts / SpawnerOpts / RestDeps wiring 演進在每個 task 都列 cumulative
+
+**Memory 檔案**：
+- `feedback_session_checkpointing.md` — context 85% 就 checkpoint
+- `feedback_plan_then_execute.md` — 多步任務先建 checklist
+- `feedback_persistent_audit_notes.md` — 審閱註記寫進 PROGRESS.md 不只 chat
 
 **新增決策**：D23（多 agent + 跨類型 spawn）、D24（β 路線 Phase 0 Claude-only + AgentAdapter day-one）
 

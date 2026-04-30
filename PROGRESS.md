@@ -336,32 +336,63 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ---
 
-## 6. Session 復原指引
+## 6. Session 復原指引（2026-04-30 重啟用）
 
-**如果這個 session 中斷、需要在新 session 繼續：**
+**目前進度（最後更新：2026-04-30，使用者剛 commit plan，準備重啟 session）：**
 
-1. 在新 session 第一句說：「請讀取 `D:/workspace/CloudeClaw/PROGRESS.md` 接續工作」
-2. Claude 應該：
-   - 讀本檔案
-   - 找到「實作進度」中最後一個 `[x]` 的下一個 `[ ]`
-   - 從那裡繼續
-3. 若 spec 已寫出：讀 `docs/superpowers/specs/` 下的設計文件
-4. 若 plan 已寫出：讀 `docs/superpowers/plans/` 下的計劃文件
+| 階段 | 狀態 |
+|---|---|
+| Phase 0：設計（訪談 + 6 個 spec 章節 + 全文 self-review） | ✅ 完成 + commit |
+| Phase 1：撰寫 spec（`docs/superpowers/specs/2026-04-30-cloudeclaw-design.md`，16 章） | ✅ 完成 + commit + final approval |
+| Phase 2：撰寫 plan（`docs/superpowers/plans/2026-04-30-cloudeclaw-phase0.md`，7 個 group / 9 個段落 / 66 個 task） | ✅ 完成 + commit |
+| Phase 2 post-write 自審（4 個 batch） | ✅ 全通過 + 所有 inline 修補 + commit |
+| **使用者 final approval（plan 整體）** | ⬜ **下一步** |
+| 選擇執行模式（subagent-driven / inline） | ⬜ |
+| Phase 3：實作（依 plan 執行 66 個 task） | ⬜ |
+| Phase 4：驗證與交付 | ⬜ |
 
-**對話狀態：** Phase 0 設計階段。Section 1–4 已確認，**Section 5（前端元件與狀態管理）已呈現 mockup（`.superpowers/brainstorm/1410-1777534297/content/frontend.html`），等使用者回應**。剩 Section 6（Phase 0 範圍 / 錯誤處理 / 測試策略）尚未呈現。
+---
 
-### Section 5 已呈現的內容摘要（給接手 Claude 用）
-- **技術棧**：React 18 + Vite + TS + Zustand + xterm.js + Tailwind + 原生 WS
-- **元件樹**：App → ConnectionGate → Layout → (Sidebar 含 ProjectGroup→SessionNode 遞迴 / 含 SettingsButton+StorageButton 在 footer) + (MainArea 含 PaneGrid→Pane→TerminalView) + Modals（SpawnModal、SettingsModal、StorageManagerModal、KillCascadeConfirm）
-- **5 個 Zustand stores**：sessionStore（樹）、projectStore、uiStore（pinned/focus/layout）、connectionStore、settingsStore
-- **PaneGrid 行為**：1=全幅 / 2=左右 / 3=2+1 / 4=2x2 / 5+ 滾動；Phase 0 自動 grid，Phase 2 補手動 split / 自由拖
-- **xterm.js**：每 Pane 一 instance，FitAddon + ResizeObserver；WebLinksAddon；JetBrains Mono 14px；unmount 時 unsubscribe
-- **快捷鍵 Phase 0**：⌘K spawn / ⌘P jump / ⌘⇧P 命令面板 / ⌘W 取消釘 / ⌘, settings / ⌘B sidebar toggle / ⌘+click 釘不聚焦
+### 重啟後新 session 要做的事
 
-### Section 6 尚未呈現的內容（接手後要做的下一節）
-- Phase 0 完整 scope 清單（已確定要加 Settings/cleanup/compression）
-- 錯誤處理：WS 斷線重連、PTY 崩潰、daemon 崩潰、磁碟滿、token 失敗
-- 測試策略：unit（services）/ integration（spawn pipeline E2E）/ e2e（browser flow）的範圍與工具選擇
+**標準流程（CLAUDE.md 接續 session 流程已涵蓋）：**
+
+1. 讀 `CLAUDE.md`（會自動載入）
+2. 讀 `D:/workspace/CloudeClaw/PROGRESS.md`（本檔）
+3. 摘要當前狀態給使用者：「Plan + 自審完成、已 commit；下一步是 final approval + 選擇執行模式」
+4. **不要直接動工**；先確認使用者是否要：
+   - (a) 最後再讀 plan 一輪確認（plan 共 ~4500 行，可給簡短 group 摘要）
+   - (b) 直接 final approval → 進執行
+5. 使用者確認執行後，依下方「執行模式選項」進。
+
+### 執行模式選項（writing-plans skill 終點交接）
+
+| 模式 | 內容 | 對應 sub-skill |
+|---|---|---|
+| **subagent-driven**（推薦） | 每個 task 派一個 fresh subagent 執行，主 session 在 task 之間 review | `superpowers:subagent-driven-development` |
+| **inline** | 所有 task 在同一 session 執行，定期 checkpoint | `superpowers:executing-plans` |
+
+兩種都會建立 git worktree（`superpowers:using-git-worktrees`）做隔離。
+
+### 給接手 Claude 的注意事項
+
+- **絕對不要重做設計 / 訪談 / spec / plan**。已凍結 commit 過。
+- **所有凍結決策**（D1–D24 + PD1–PD5）見本檔上方第 3 節 + CLAUDE.md。
+- **Plan 修補紀錄**見本檔「Phase 2: C. Post-write」4 個 batch sub-bullet。
+- **工作節奏**：CLAUDE.md「工作節奏：先列步驟，再逐項執行」+ feedback memory `feedback_plan_then_execute.md`。
+- **註記要寫進持久檔**：feedback memory `feedback_persistent_audit_notes.md`。
+- **Session context 風險**：CLAUDE.md「🛡️ Session context 風險管理」+ feedback memory `feedback_session_checkpointing.md`。
+- 如果使用者直接說「請接續工作」，回報目前狀態 + 列出 4 個下一步選項，不要自行往下兩三步。
+
+### 關鍵檔案（接手 Claude 必看路徑）
+
+| 檔案 | 內容 |
+|---|---|
+| `CLAUDE.md` | 專案指引、凍結決策、工作節奏約定 |
+| `PROGRESS.md`（本檔） | 詳細進度與每階段註記 |
+| `docs/superpowers/specs/2026-04-30-cloudeclaw-design.md` | 設計 spec（已 commit） |
+| `docs/superpowers/plans/2026-04-30-cloudeclaw-phase0.md` | 實作 plan（已 commit）|
+| `~/.claude/projects/D--workspace-CloudeClaw/memory/MEMORY.md` | feedback memory 索引 |
 
 ---
 
