@@ -17,3 +17,7 @@ dist/
 # Test coverage and TS incremental build artifacts
 coverage/
 *.tsbuildinfo
+
+# Playwright test artifacts
+test-results/
+playwright-report/
