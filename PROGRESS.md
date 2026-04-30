@@ -376,7 +376,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | 2.1 zod + agent/session/project types | ✅ | `09433ee`（zod 解析成 v4 `^4.4.1`；daemon 無 import 衝突，舊 `greet` 安全捨棄） |
 | 2.2 Settings zod schema + 3 tests | ✅ | `fb68f89`（vitest `^2.1.9`；`pool: 'vmThreads'` 套用一致；3 tests pass） |
 | **batch 1 後修補** | ✅ | `4556ca7`（lint fixup：SessionStatus 收單行 + Biome 加 e2e/coverage ignore） |
-| **plan §2.4 修補** | ✅ | master `<see next checkpoint commit>`（zod v4 沒 `.deepPartial()`，改 nested `.partial()`，避免 Task 2.4 runtime 炸） |
+| **plan §2.4 修補** | ✅ | master `f9b2363`（zod v4 沒 `.deepPartial()`，改 nested `.partial()`，避免 Task 2.4 runtime 炸） |
 | 2.3 WS event types | ⬜ | 下一 batch |
 | 2.4 REST contracts + tests | ⬜ | 下一 batch（plan 已修正 deepPartial） |
 | 2.5 Daemon-side cross-package import smoke | ⬜ | 第 3 batch |
