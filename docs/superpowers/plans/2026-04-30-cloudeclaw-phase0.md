@@ -1135,7 +1135,7 @@ git commit -m "feat(shared): add Settings zod schema with defaults and tests"
 - Create: `packages/shared/src/events/wsEvents.ts`
 - Modify: `packages/shared/src/index.ts`
 
-- [ ] **Step 1: Create `packages/shared/src/events/wsEvents.ts`**
+- [x] **Step 1: Create `packages/shared/src/events/wsEvents.ts`** (2026-05-01)
 
 ```typescript
 import type { Project } from '../types/project.js';
@@ -1170,7 +1170,7 @@ export type ClientMessage =
   | { kind: 'ping' };
 ```
 
-- [ ] **Step 2: Update barrel**
+- [x] **Step 2: Update barrel** (2026-05-01)
 
 `packages/shared/src/index.ts`:
 
@@ -1182,14 +1182,14 @@ export * from './types/settings.js';
 export * from './events/wsEvents.js';
 ```
 
-- [ ] **Step 3: Type-check**
+- [x] **Step 3: Type-check** (2026-05-01; exit 0)
 
 ```bash
 pnpm --filter @cloudeclaw/shared exec tsc --noEmit
 ```
 Expected: exit 0.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit** (2026-05-01; SHA `4ccc3ca`)
 
 ```bash
 git add packages/shared
@@ -1205,7 +1205,7 @@ git commit -m "feat(shared): add WS event discriminated unions"
 - Create: `packages/shared/src/events/restContracts.ts`
 - Modify: `packages/shared/src/index.ts`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test** (2026-05-01; Biome later collapsed multi-line import to single line in fixup `1d31172`)
 
 `packages/shared/src/events/restContracts.test.ts`:
 
@@ -1259,14 +1259,14 @@ describe('CreateProjectRequestSchema', () => {
 });
 ```
 
-- [ ] **Step 2: Run test, expect fail**
+- [x] **Step 2: Run test, expect fail** (2026-05-01; FAIL — module `./restContracts.js` not found, as expected)
 
 ```bash
 pnpm --filter @cloudeclaw/shared test
 ```
 Expected: FAIL — module `./restContracts.js` not found.
 
-- [ ] **Step 3: Create `packages/shared/src/events/restContracts.ts`**
+- [x] **Step 3: Create `packages/shared/src/events/restContracts.ts`** (2026-05-01; `env` field initially written as plan said, then fixup `4edc12a` to v4 two-arg `z.record`; plan line 1289 amended in master)
 
 ```typescript
 import { z } from 'zod';
@@ -1286,7 +1286,10 @@ export const CreateSessionRequestSchema = z.object({
   parentSessionId: z.string().nullable().optional(),
   reportMode: z.enum(['auto', 'manual']),
   title: z.string().optional(),
-  env: z.record(z.string()).optional(),
+  // zod v4 requires two-arg z.record(K, V); the single-arg form is a TS type
+  // error in v4 (compiles but produces an incorrect type). Resolved during
+  // batch 2 implementation; see commit 4edc12a.
+  env: z.record(z.string(), z.string()).optional(),
 });
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequestSchema>;
 export interface CreateSessionResponse {
@@ -1359,7 +1362,7 @@ export interface HealthResponse {
 }
 ```
 
-- [ ] **Step 4: Update barrel**
+- [x] **Step 4: Update barrel** (2026-05-01)
 
 `packages/shared/src/index.ts`:
 
@@ -1372,14 +1375,14 @@ export * from './events/wsEvents.js';
 export * from './events/restContracts.js';
 ```
 
-- [ ] **Step 5: Run test, expect pass**
+- [x] **Step 5: Run test, expect pass** (2026-05-01; 7 passed: 3 settings + 4 restContracts)
 
 ```bash
 pnpm --filter @cloudeclaw/shared test
 ```
 Expected: all tests pass (3 settings + 4 restContracts = 7 passed).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit** (2026-05-01; SHA `8a4d444` main; followed by `4edc12a` zod v4 record fix + `1d31172` Biome format)
 
 ```bash
 git add packages/shared

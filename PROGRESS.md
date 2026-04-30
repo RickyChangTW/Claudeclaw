@@ -1,7 +1,7 @@
 # CloudeClaw 專案進度追蹤
 
 > **這個檔案是專案的活文件**：每次完成一個步驟就在這裡打勾，session 中斷時讀這份檔案就能接回。
-> 最後更新：2026-05-01（Group 2 batch 1 完成 2/5：Tasks 2.1 + 2.2 + lint fixup + plan §2.4 修補）
+> 最後更新：2026-05-01（Group 2 batch 2 完成 4/5：Tasks 2.1–2.4 + lint/zod-v4 fixups；下一步 batch 3 = Task 2.5）
 
 ---
 
@@ -338,7 +338,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 6. Session 復原指引（2026-04-30 — Group 1 進行中）
 
-**目前進度（最後更新：2026-05-01，Group 2 batch 1 完成 2/5）：**
+**目前進度（最後更新：2026-05-01，Group 2 batch 2 完成 4/5）：**
 
 | 階段 | 狀態 |
 |---|---|
@@ -347,7 +347,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | Phase 2：撰寫 plan（7 group / 66 task） + 4-batch self-review | ✅ 全通過 + commit |
 | **Phase 3：實作（subagent-driven 模式）** | 🟡 **進行中** |
 |   ├─ Group 1（project skeleton, 7 task） | ✅ 7/7 done |
-|   ├─ Group 2（shared contracts, 5 task） | 🟡 2/5 done（batch 1 完成；下一個 batch 2 = Tasks 2.3+2.4） |
+|   ├─ Group 2（shared contracts, 5 task） | 🟡 4/5 done（batch 1+2 完成；下一個 batch 3 = Task 2.5 cross-package smoke） |
 |   ├─ Group 3a（daemon tracer-bullet, 11 task） | ⬜ |
 |   ├─ Group 3b（daemon hardening, 13 task） | ⬜ |
 |   ├─ Group 4（frontend skeleton, 7 task） | ⬜ |
@@ -377,8 +377,9 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | 2.2 Settings zod schema + 3 tests | ✅ | `fb68f89`（vitest `^2.1.9`；`pool: 'vmThreads'` 套用一致；3 tests pass） |
 | **batch 1 後修補** | ✅ | `4556ca7`（lint fixup：SessionStatus 收單行 + Biome 加 e2e/coverage ignore） |
 | **plan §2.4 修補** | ✅ | master `f9b2363`（zod v4 沒 `.deepPartial()`，改 nested `.partial()`，避免 Task 2.4 runtime 炸） |
-| 2.3 WS event types | ⬜ | 下一 batch |
-| 2.4 REST contracts + tests | ⬜ | 下一 batch（plan 已修正 deepPartial） |
+| 2.3 WS event types | ✅ | `4ccc3ca`（11 ServerEvent + 3 ClientMessage variants） |
+| 2.4 REST contracts + tests | ✅ | `8a4d444`（4 tests）+ `4edc12a`（zod v4 `z.record(K,V)` 兩參數修正）+ `1d31172`（Biome 整理） |
+| **batch 2 plan 修補** | ✅ | master `<see next checkpoint>`（plan line 1289 改成 `z.record(z.string(), z.string())` 並加 v4 註記） |
 | 2.5 Daemon-side cross-package import smoke | ⬜ | 第 3 batch |
 
 ---

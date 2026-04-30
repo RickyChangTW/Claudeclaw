@@ -153,24 +153,27 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-05-01，**Phase 3 執行中：Group 2 batch 1 完成（Tasks 2.1 + 2.2 + lint fixup + plan §2.4 修補），下一步 batch 2 = Tasks 2.3 + 2.4**
+**最後更新**：2026-05-01，**Phase 3 執行中：Group 2 batch 2 完成（Tasks 2.1–2.4 + lint/zod-v4 fixups），下一步 batch 3 = Task 2.5 cross-package import smoke**
 
 **所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行。Group 2 切成三 batch（2.1+2.2 / 2.3+2.4 / 2.5），每 batch 一 trio（implementer + spec compliance + code quality）。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
 
 **重啟後立刻做**（不要跳過）：
 1. 讀本檔（CLAUDE.md）+ `D:/workspace/CloudeClaw/PROGRESS.md`
-2. 摘要給使用者：「Group 2 batch 1 完成（Tasks 2.1 + 2.2，shared 已有 agent/session/project/Settings types + 3 tests pass + zod v4）。下一步 batch 2：Tasks 2.3（WS event types）+ 2.4（REST contracts + tests，plan §2.4 已修正避開 zod v4 不存在的 `.deepPartial()`）」
+2. 摘要給使用者：「Group 2 batch 2 完成（Tasks 2.1–2.4，shared 已有 agent/session/project/Settings/wsEvents/restContracts，共 7 tests pass，zod v4 全相容）。下一步 batch 3：Task 2.5（在 daemon 寫一個 cross-package import smoke test，驗證 shared 公共介面）」
 3. 先確認使用者要不要：
-   - (a) 直接接 batch 2，或
-   - (b) 先檢視 batch 1 收尾狀態 / commit 歷史
+   - (a) 直接接 batch 3（最後 1 task），或
+   - (b) 先檢視 batch 2 收尾狀態 / commit 歷史
 4. 接續執行使用 `superpowers:subagent-driven-development` skill。
 5. **不要重複前面已完成的 task**，已 commit。
 
-**Group 2 重要 carry-forward**（每個 batch 2 implementer prompt 必須帶）：
-- **zod 已是 v4（`^4.4.1`）**，不是 v3。`.deepPartial()` 不存在；plan §2.4 line 1300 已改成 nested `.partial()` 寫法
-- `z.record(z.string())`、`z.object()`、`z.number().int().min()`、`z.boolean()`、`z.enum()`、`z.string()`、`z.infer`、`.optional()`、`.nullable()`、`.partial()` 在 v4 都正常
-- vitest `pool: 'vmThreads'` 已套到 shared
-- Biome 設定的 `files.ignore` 加了 `**/test-results`、`**/playwright-report`、`**/coverage`
+**Group 2 重要 carry-forward**（每個 batch 3+ implementer prompt 必須帶）：
+- **zod 已是 v4（`^4.4.1`）**，不是 v3
+- `.deepPartial()` 不存在 → 用 nested `.partial()`（plan §2.4 已改）
+- `z.record()` **必須兩參數** `z.record(K, V)`（plan line 1289 已改）；單參 form 在 v4 是 TS error
+- v4 OK 的 API：`z.object`、`z.string`、`z.number`、`z.boolean`、`z.enum`、`z.array`、`z.literal`、`z.infer`、`.optional()`、`.nullable()`、`.partial()` (shallow)、`.min()`、`.max()`、`.int()`
+- vitest `pool: 'vmThreads'` 已套到 shared / daemon；新加 vitest config 都要有
+- Biome `files.ignore` 已加 `**/test-results`、`**/playwright-report`、`**/coverage`
+- shared barrel 現有 6 個 `export *`：agent / session / project / settings / wsEvents / restContracts
 
 **Worktree 操作授權**（使用者已給）：
 - 在 `D:\workspace\CloudeClaw\` 全目錄下所有 file / pnpm / git / 背景程序操作預先授權，無需請示
