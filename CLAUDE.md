@@ -153,18 +153,18 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-04-30，**Phase 3 執行中：Group 1 完成 6/7（Tasks 1.1–1.6 done，1.7 待做），subagent-driven 模式**
+**最後更新**：2026-05-01，**Phase 3 執行中：Group 1 完成 7/7（Tasks 1.1–1.7 全 done），準備進入 Group 2**
 
 **所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行（每 task 派 implementer subagent → spec compliance review → code quality review → 勾稽完成）。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
 
 **重啟後立刻做**（不要跳過）：
 1. 讀本檔（CLAUDE.md）+ `D:/workspace/CloudeClaw/PROGRESS.md`
-2. 摘要給使用者：「Group 1 已完成 6/7 task（pnpm workspace + TS + Biome + shared/daemon/web/e2e 4 個 package），下一步是 Task 1.7（root `pnpm dev` 並跑 daemon + web）」
+2. 摘要給使用者：「Group 1 全部完成（7/7 task：pnpm workspace + TS + Biome + shared/daemon/web/e2e + root `pnpm dev`）。下一步是 Group 2 — Shared contracts，從 Task 2.1（zod + agent/session/project pure types）開始」
 3. 先確認使用者要不要：
-   - (a) 直接接 Task 1.7，或
-   - (b) 先檢視 worktree 狀態 / commit 歷史
-4. 接續執行使用 `superpowers:subagent-driven-development` skill（已在當前 session 啟動過）。
-5. **不要重複前 6 個 task**，已 commit。
+   - (a) 直接接 Task 2.1，或
+   - (b) 先檢視 Group 1 收尾狀態 / commit 歷史
+4. 接續執行使用 `superpowers:subagent-driven-development` skill。
+5. **不要重複前 7 個 task**，已 commit。
 
 **Worktree 操作授權**（使用者已給）：
 - 在 `D:\workspace\CloudeClaw\` 全目錄下所有 file / pnpm / git / 背景程序操作預先授權，無需請示
@@ -179,7 +179,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | 1.4 packages/daemon | ✅ | `27dc63d` + `15abc9f`（shared exports default）+ `a354686`（vitest pool vmThreads） |
 | 1.5 packages/web | ✅ | `0568ef7` + `db14dbf`（tsc --noEmit + 顯式 JSX type） |
 | 1.6 packages/e2e | ✅ | `52b13ca` + `adcda27`（test-results gitignore）+ `3c379dd`（noEmit + scoped ignore） |
-| **1.7 root `pnpm dev`** | ⬜ | 計劃在 plan 行 840+ |
+| 1.7 root `pnpm dev` | ✅ | `e0b457b`（`concurrently@^9.2.1`；daemon ready log 字面相符） |
 
 **Plan 中需要 implementer 注意的 carry-forward 事項**：
 - `pool: 'vmThreads'` 套用到所有 vitest config（已在 daemon + web 套；shared / 將來新增的也要套）

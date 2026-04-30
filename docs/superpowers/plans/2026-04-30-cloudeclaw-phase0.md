@@ -842,13 +842,13 @@ git commit -m "chore: scaffold @cloudeclaw/e2e with Playwright"
 **Files:**
 - Modify: `package.json` (replace `dev` script)
 
-- [ ] **Step 1: Install `concurrently` at root**
+- [x] **Step 1: Install `concurrently` at root** (2026-05-01; `concurrently@^9.2.1` added to root devDeps)
 
 ```bash
 pnpm add -D -w concurrently
 ```
 
-- [ ] **Step 2: Replace `dev` script in root `package.json`**
+- [x] **Step 2: Replace `dev` script in root `package.json`** (2026-05-01)
 
 Change the `dev` line from the placeholder echo to:
 
@@ -856,7 +856,7 @@ Change the `dev` line from the placeholder echo to:
 "dev": "concurrently -n daemon,web -c blue,green \"pnpm --filter @cloudeclaw/daemon dev\" \"pnpm --filter @cloudeclaw/web dev\""
 ```
 
-- [ ] **Step 3: Smoke run**
+- [x] **Step 3: Smoke run** (2026-05-01; daemon logs `CloudeClaw daemon ready` exact match; web on 5174 because 5173 occupied — Vite fallback, expected behaviour, non-blocking)
 
 ```bash
 pnpm dev
@@ -868,7 +868,7 @@ Expected:
 - Browser at http://localhost:5173 shows `Hello CloudeClaw` on dark background.
 - Ctrl+C stops both cleanly.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit** (2026-05-01; SHA `e0b457b`)
 
 ```bash
 git add package.json pnpm-lock.yaml

@@ -1,7 +1,7 @@
 # CloudeClaw 專案進度追蹤
 
 > **這個檔案是專案的活文件**：每次完成一個步驟就在這裡打勾，session 中斷時讀這份檔案就能接回。
-> 最後更新：2026-04-30
+> 最後更新：2026-05-01（Group 1 完成 7/7，準備進入 Group 2）
 
 ---
 
@@ -346,7 +346,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | Phase 1：撰寫 spec（16 章） | ✅ 完成 + final approval |
 | Phase 2：撰寫 plan（7 group / 66 task） + 4-batch self-review | ✅ 全通過 + commit |
 | **Phase 3：實作（subagent-driven 模式）** | 🟡 **進行中** |
-|   ├─ Group 1（project skeleton, 7 task） | 🟡 6/7 done |
+|   ├─ Group 1（project skeleton, 7 task） | ✅ 7/7 done |
 |   ├─ Group 2（shared contracts, 5 task） | ⬜ |
 |   ├─ Group 3a（daemon tracer-bullet, 11 task） | ⬜ |
 |   ├─ Group 3b（daemon hardening, 13 task） | ⬜ |
@@ -367,7 +367,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | 1.4 packages/daemon | ✅ | `27dc63d` + `15abc9f`（shared exports `default`）+ `a354686`（vitest `pool: 'vmThreads'`） |
 | 1.5 packages/web | ✅ | `0568ef7` + `db14dbf`（`tsc --noEmit` + `import type { JSX }`） |
 | 1.6 packages/e2e | ✅ | `52b13ca` + `adcda27`（test-results gitignore）+ `3c379dd`（`noEmit: true` + scoped ignore） |
-| **1.7 root `pnpm dev`** | ⬜ | 接續做這個 |
+| 1.7 root `pnpm dev` | ✅ | `e0b457b`（`concurrently@^9.2.1`；daemon ready log 字面相符；web 5173→5174 fallback acceptable） |
 
 ---
 
