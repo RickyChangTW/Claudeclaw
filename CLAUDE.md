@@ -57,10 +57,10 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 |----|------|------|
 | D1 | 同時支援平行任務 / 多專案切換 / 主從派工三種使用情境 | Q1 |
 | D2 | 子 Claude 必須可觀察、可追蹤其 terminal 內容（不可黑盒） | Q1 |
-| D3 | 每個 session 是真實 Claude Code CLI 子進程 | Q2 |
+| D3 | 每個 session 是某個支援的 AI CLI agent 子進程（Phase 0 = Claude Code；後續擴 Gemini CLI 等） | Q2、D23 |
 | D4 | 平台採用本地 Web App（local server + 瀏覽器） | Q3 |
 | D5 | Session 採樹狀結構，任意深度巢狀，動態 10+ 規模 | Q4 |
-| D6 | spawn 雙路徑：使用者手動 + 主 Claude 透過自訂 MCP 工具 | Q5 |
+| D6 | spawn 雙路徑：使用者手動 + agent 透過 AgentAdapter 提供的工具介面（Claude 走 MCP；其他 agent 走各自的擴充機制） | Q5、D23 |
 | D7 | 子任務完成後的回報模式（自動 / 手動）由 spawn 時選擇 | Q5 |
 | D8 | 採用 B 佈局：左側樹 + 右側釘選多面板（自動 grid） | Q6 |
 | D9 | 技術棧：前端 React、後端 Node.js | Q6 |
@@ -77,6 +77,8 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | D20 | Phase 0 即含 Settings UI；可調：backlogBytes（預設 50 KB）、autoCleanup、compression | Section 4 |
 | D21 | Phase 0 起即實作 CleanupSweeper + CompressionService | Section 4 |
 | D22 | Settings UI 中 backlog 用數字輸入框；偏好精確數字輸入而非滑桿 | Section 4 |
+| D23 | 支援多個 AI CLI agent；跨類型樹狀 spawn；SessionNode 以 icon 區分 agent type | 新需求 |
+| D24 | 採 β：Phase 0 Claude-only + `AgentAdapter` 抽象 day-one；Phase 0.5 加 `GeminiAgentAdapter` | 新需求 |
 
 > 完整訪談紀錄與待決事項請看 `PROGRESS.md`。每輪有新決策時兩邊都要同步。
 
@@ -89,6 +91,30 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 - **禁止跳過設計**：未經使用者批准的設計階段，不可開始寫實作程式碼。
 - **回應使用者用中文**（本專案使用者偏好中文）。
 - **重要選擇先列選項 A/B/C**，並附上你的建議與理由，讓使用者好決定。
+
+---
+
+## 工作節奏：先列步驟，再逐項執行（強制）
+
+> 任何多步任務都走這個節奏。這條規則同時記在 feedback memory `feedback_plan_then_execute.md`。
+
+**觸發條件**：寫 spec、寫 plan、跨多檔重構、實作功能（任何超過一個邏輯單位的工作）。
+
+**流程**：
+
+1. **先建 checklist** — 寫進對應位置：
+   - 寫 spec 階段 → `PROGRESS.md` 的「Phase 1：撰寫 spec」章節
+   - 寫 plan 階段 → `PROGRESS.md` 的「Phase 2：撰寫實作計劃」章節
+   - 實作階段 → plan 文件中的對應章節
+2. **一次只做一項**，做完立即向使用者回報「此項已完成，是否繼續下一項？」
+3. **使用者確認後**，把該項從 `[ ]` 改成 `[x]` 並加日期
+4. 進下一項，重複到 checklist 跑完
+
+**例外**：純單行修改（typo / 單一變數改名 / 一行設定變更）可不走 checklist。只要超過一個檔案或一個邏輯單位，就要走。
+
+**禁止**：把整份文件、整個功能、整批變動「一口氣寫完」再丟給使用者一次審。
+
+**理由**：避免方向錯了不可逆、避免使用者一次審太多、避免重做時 token 浪費。
 - **🛡️ Session context 風險管理（強制）**：
   - **每次規劃下一步前**（提下一個設計 section、開始實作下一個 task、開新討論主題前），先評估目前 session context 使用率。
   - 如果觀察到使用率 **接近或超過 85%**（給自己 10% buffer，不要等到 95% 才動），立刻：
@@ -127,12 +153,14 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-04-30，使用者觸發 85% checkpoint
+**最後更新**：2026-04-30，Spec §1–§16 全部驗收完成 + 全文 self-review 完成
 
-**所在位置**：Phase 0 設計階段，Section 5 已呈現 mockup（`frontend.html`），等使用者確認
+**所在位置**：Phase 1（撰寫 spec），spec 已修訂為 v1（含 audit fix）：`docs/superpowers/specs/2026-04-30-cloudeclaw-design.md`，等使用者 final approval
 
-**下一步**：使用者確認 Section 5 → 進 Section 6（Phase 0 範圍 / 錯誤處理 / 測試策略）→ 寫 spec 到 `docs/superpowers/specs/2026-04-30-cloudeclaw-design.md`
+**下一步**：使用者 final approval → 進 `superpowers:writing-plans` skill 寫實作計劃（Phase 2）
 
-**完整對話狀態**：見 `PROGRESS.md` 第 6 章「對話狀態」與「Section 5/6」摘要
+**新增決策**：D23（多 agent + 跨類型 spawn）、D24（β 路線 Phase 0 Claude-only + AgentAdapter day-one）
 
-**Visual companion 伺服器**：可能已關閉。新 session 接續時若需繼續視覺化討論，重啟伺服器（指令見上方）；但 Section 5 之後的內容也可純文字進行（看使用者偏好）
+**新增工作節奏約定**：見「工作節奏：先列步驟，再逐項執行」章節，套用到所有多步任務
+
+**Visual companion 伺服器**：已停止（`.superpowers/brainstorm/.../state/server-stopped`）。Phase 1 之後純文字審 spec 即可，不需重啟

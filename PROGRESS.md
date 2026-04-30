@@ -91,10 +91,10 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 |---|------|------|
 | D1 | 同時支援平行任務、多專案切換、主從派工三種使用情境 | Q1 |
 | D2 | 子 Claude 必須可觀察、可追蹤其 terminal 內容 | Q1 |
-| D3 | 每個 session 是真實 Claude Code CLI 子進程 | Q2 |
+| D3 | 每個 session 是某個支援的 AI CLI agent 子進程（Phase 0 = Claude Code；後續可擴 Gemini CLI 等） | Q2、D23 |
 | D4 | 平台採用本地 Web App（local server + 瀏覽器） | Q3 |
 | D5 | session 採樹狀結構，任意深度巢狀，動態 10+ 規模 | Q4 |
-| D6 | spawn 雙路徑：使用者手動 + 主 Claude 透過自訂 MCP 工具 | Q5 |
+| D6 | spawn 雙路徑：使用者手動 + agent 透過 AgentAdapter 提供的工具介面（Claude 走 MCP；其他 agent 走各自支援的擴充機制） | Q5、D23 |
 | D7 | 子任務完成後的回報模式（自動 / 手動）由 spawn 時選擇 | Q5 |
 | D8 | 採用 B 佈局：左側樹 + 右側釘選多面板（自動 grid） | Q6 |
 | D9 | 技術棧：前端 React、後端 Node.js | Q6 |
@@ -111,6 +111,8 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | D20 | Phase 0 即包含 Settings UI 與下列可調設定：backlogBytes（預設 50 KB）、autoCleanup（含 maxAgeDays、maxTotalSizeMb、streamLogMaxMb）、compression（含 gzipAfterMinutes） | Section 4 |
 | D21 | 後端 Phase 0 起即實作 CleanupSweeper（週期性套用 retention 規則）與 CompressionService（terminated session 排程 gzip） | Section 4 |
 | D22 | Settings UI 中 backlog 設定用數字輸入框（精確 KB 值），不用滑桿；其他設定也偏向數字輸入 | Section 4 |
+| D23 | 支援多個 AI CLI agent；採跨類型樹狀 spawn（任何 agent 可開出任一支援類型的子 session）；SessionNode 以 icon 區分 agent type | 新需求 |
+| D24 | 採 β 路線：Phase 0 出 Claude-only 但 `AgentAdapter` 抽象層 day-one 到位；Phase 0.5 加 `GeminiAgentAdapter` 驗證抽象 | 新需求 |
 
 ---
 
@@ -147,17 +149,45 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 - [x] 設計 Section 2：資料模型與樹狀語意（已確認）
 - [x] 設計 Section 3：Spawn pipeline 與 session 生命週期（已確認）
 - [x] 設計 Section 4：Terminal I/O 與磁碟持久化（已確認，Phase 0 已加 Settings/cleanup/compression）
-- [ ] 設計 Section 5：前端元件與狀態管理 ⬅ **已呈現 mockup `frontend.html`，等使用者確認**
-- [ ] 設計 Section 6：Phase 0 範圍、錯誤處理、測試策略
+- [x] 設計 Section 5：前端元件與狀態管理（2026-04-30 確認）
+- [x] 設計 Section 6：Phase 0 範圍、錯誤處理、測試策略（2026-04-30 確認，含多 agent 抽象擴張）
 - [ ] 完成設計確認後寫 spec
 - [ ] spec 自審
 - [ ] 使用者審核 spec
 - [ ] 進入 writing-plans skill
 
 ### Phase 1：撰寫 spec
-- [ ] 將設計寫成 `docs/superpowers/specs/2026-04-30-cloudeclaw-design.md`
-- [ ] spec 自審
-- [ ] 使用者審核 spec
+
+> **採 B 路線**：草稿已存在於 `docs/superpowers/specs/2026-04-30-cloudeclaw-design.md`（2026-04-30 一次性產出，待逐章審核）。本階段對草稿**逐章驗收 → 通過打勾，不過就重寫該章**。
+>
+> **每章驗收標準**：
+> (a) 涵蓋對應 brainstorming 結論 / 凍結決策
+> (b) 內部一致、與其他章節不衝突
+> (c) 無 placeholder（TBD / TODO / 未填）
+> (d) 無歧義（同一句話不會被解讀成兩種意思）
+> (e) 使用者明確確認
+
+- [x] 草稿一次性產出（v0，2026-04-30）
+- [x] 建立 spec 章節驗收 checklist（本節，2026-04-30）
+- [x] §1 概述（一句話 / 使用情境 / 核心特色）（2026-04-30 通過）
+- [x] §2 凍結決策一覽（D1–D24 全列）（2026-04-30 通過）
+- [x] §3 高層架構（拓撲圖 + 元件責任）（2026-04-30 修正：箭頭方向、加 MCPServer）
+- [x] §4 多 Agent 抽象（AgentAdapter 介面 / Phase 0 實作 / 隔離原則）（2026-04-30 修正：加 registerTools 註）
+- [x] §5 資料模型與樹狀語意（SessionNode / Project / 樹操作 / 持久化）（2026-04-30 通過）
+- [x] §6 Spawn Pipeline 與生命週期（兩條路徑 / 狀態機 / cascade kill / inbound API）（2026-04-30 修正：MCP 識別描述）
+- [x] §7 Terminal I/O 與磁碟持久化（串流 / 格式 / 重連 / settings / sweeper / compression）（2026-04-30 通過）
+- [x] §8 前端架構（技術棧 / 元件樹 / 5 stores / PaneGrid / xterm / 快捷鍵）（2026-04-30 修正：3 pane 描述、跨平台快捷鍵註）
+- [x] §9 認證與網路邊界（部署 / token）（2026-04-30 通過）
+- [x] §10 Phase 0 Scope（必含項目 + 不在 Phase 0）（2026-04-30 通過）
+- [x] §11 錯誤處理（6 種失效模式表格）（2026-04-30 修正：spawn 失敗涵蓋兩路徑）
+- [x] §12 測試策略（unit / integration / e2e / 覆蓋目標）（2026-04-30 通過）
+- [x] §13 Phase 路線圖（0 / 0.5 / 1 / 2 / 3）（2026-04-30 修正：Phase 1 措辭）
+- [x] §14 開放問題（含 MCP transport 補加）（2026-04-30 完成）
+- [x] §15 路徑與檔案位置（2026-04-30 通過）
+- [x] §16 後續步驟（2026-04-30 通過）
+- [x] 全文 spec self-review（2026-04-30 補修：§6.1 MCP 通道措辭、§3 disk box 加 auth.json）
+- [ ] 使用者 final approval ⬅ **下一個（gate）**
+- [ ] 進入 `superpowers:writing-plans` skill
 
 ### Phase 2：撰寫實作計劃
 - [ ] 進入 writing-plans skill
