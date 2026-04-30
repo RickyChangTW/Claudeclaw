@@ -1272,8 +1272,10 @@ Expected: FAIL — module `./restContracts.js` not found.
 import { z } from 'zod';
 import type { Project } from '../types/project.js';
 import type { SessionStatus } from '../types/session.js';
-import { SettingsSchema } from '../types/settings.js';
 import type { Settings } from '../types/settings.js';
+// NOTE: `SettingsSchema` import dropped after the deepPartial() amendment —
+// the nested .partial() form re-spells the schema inline, so the value
+// import would be orphaned and Biome would flag it.
 
 // POST /api/sessions
 export const CreateSessionRequestSchema = z.object({
