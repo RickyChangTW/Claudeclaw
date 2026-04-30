@@ -15,7 +15,7 @@ export const CreateSessionRequestSchema = z.object({
   parentSessionId: z.string().nullable().optional(),
   reportMode: z.enum(['auto', 'manual']),
   title: z.string().optional(),
-  env: z.record(z.string()).optional(),
+  env: z.record(z.string(), z.string()).optional(),
 });
 export type CreateSessionRequest = z.infer<typeof CreateSessionRequestSchema>;
 export interface CreateSessionResponse {
