@@ -13,12 +13,13 @@
     "type-check": "pnpm -r exec tsc --noEmit",
     "test": "pnpm -r test",
     "build": "pnpm -r build",
-    "dev": "echo 'configured in Task 1.7'",
+    "dev": "concurrently -n daemon,web -c blue,green \"pnpm --filter @cloudeclaw/daemon dev\" \"pnpm --filter @cloudeclaw/web dev\"",
     "e2e": "pnpm --filter @cloudeclaw/e2e test"
   },
   "packageManager": "pnpm@9.0.0",
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
+    "concurrently": "^9.2.1",
     "typescript": "^6.0.3"
   }
 }
