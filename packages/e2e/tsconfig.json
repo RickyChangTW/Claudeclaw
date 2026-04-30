@@ -2,7 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "lib": ["ES2022", "DOM"],
-    "types": ["node", "@playwright/test"]
+    "types": ["node", "@playwright/test"],
+    "noEmit": true
   },
   "include": ["tests/**/*", "playwright.config.ts"]
 }
