@@ -48,6 +48,10 @@ importers:
       zod:
         specifier: ^4.4.1
         version: 4.4.1
+    devDependencies:
+      vitest:
+        specifier: ^2.0.0
+        version: 2.1.9(@types/node@20.19.39)(jsdom@25.0.1)
 
   packages/web:
     dependencies:
