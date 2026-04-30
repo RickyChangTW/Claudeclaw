@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  CreateProjectRequestSchema,
-  CreateSessionRequestSchema,
-} from './restContracts.js';
+import { CreateProjectRequestSchema, CreateSessionRequestSchema } from './restContracts.js';
 
 describe('CreateSessionRequestSchema', () => {
   it('accepts a minimal valid request', () => {
