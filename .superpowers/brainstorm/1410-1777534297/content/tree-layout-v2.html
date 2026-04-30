@@ -1,0 +1,139 @@
+<h2>B + 多少 C？</h2>
+<p class="subtitle">主結構是 B（側邊樹 + 釘選多面板），這是要疊上去的 C 元素濃度</p>
+
+<style>
+  .layout-mock { background:#1a1d23; border:1px solid #2a2f38; border-radius:6px; padding:10px; height:200px; display:flex; gap:6px; position:relative; }
+  .lm-tree { background:#0f1115; border:1px solid #2a2f38; border-radius:4px; padding:8px; width:30%; font-size:9px; color:#8a96a6; display:flex; flex-direction:column; gap:2px; overflow:hidden; }
+  .lm-pane { background:#0f1115; border:1px solid #2a2f38; border-radius:4px; flex:1; padding:8px; font-size:9px; color:#8a96a6; }
+  .lm-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px; flex:1; }
+  .lm-cell { background:#0f1115; border:1px solid #2a2f38; border-radius:4px; padding:6px; font-size:8px; color:#8a96a6; min-height:50px; }
+  .lm-prompt { color:#5a6878; }
+  .lm-out { color:#a8b8cc; }
+  .lm-label { font-size:9px; color:#5a6878; text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+
+  /* rich tree row */
+  .rt-row { display:flex; align-items:center; gap:4px; padding:1px 2px; font-size:9px; }
+  .rt-row.active { background:#1e2a38; color:#4fb3ff; border-radius:2px; }
+  .rt-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+  .rt-dot.green { background:#7adba0; box-shadow:0 0 4px #7adba0; }
+  .rt-dot.blue { background:#4fb3ff; box-shadow:0 0 4px #4fb3ff; animation:pulse 1.5s infinite; }
+  .rt-dot.gray { background:#3a4150; }
+  .rt-dot.amber { background:#e8b86a; }
+  .rt-spark { flex:1; height:8px; background:linear-gradient(90deg,#1a2a3a 0%,#2a4060 30%,#1a2a3a 60%,#3a5a80 100%); border-radius:2px; }
+  .rt-name { white-space:nowrap; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+  /* canvas mini */
+  .canvas-mini { background:#0a0c10; border:1px solid #2a2f38; border-radius:4px; padding:6px; height:60px; position:relative; margin-top:6px; }
+  .cm-node { position:absolute; width:8px; height:8px; border-radius:50%; }
+
+  /* canvas full overlay tab */
+  .view-tabs { position:absolute; top:6px; right:8px; display:flex; gap:4px; z-index:5; }
+  .vt { font-size:8px; background:#0f1115; border:1px solid #2a2f38; border-radius:3px; padding:1px 6px; color:#5a6878; }
+  .vt.active { background:#1e2a38; border-color:#4fb3ff; color:#4fb3ff; }
+
+  /* full canvas variant */
+  .lm-canvas { background:#0f1115; border:1px solid #2a2f38; border-radius:4px; flex:1; position:relative; }
+  .lm-node { position:absolute; background:#1a1d23; border:1px solid #3a4150; border-radius:4px; padding:3px 5px; font-size:7px; color:#c8d3e0; white-space:nowrap; }
+</style>
+
+<div class="cards">
+
+  <!-- Option A: Rich sidebar only -->
+  <div class="card" data-choice="rich-sidebar" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="lm-label">變體 1 — 富資訊側邊樹（保留 B、把 C 的「狀態一目了然」帶進側欄）</div>
+      <div class="layout-mock">
+        <div class="lm-tree">
+          <div class="rt-row"><span class="rt-dot blue"></span><span>▾ main-claude</span></div>
+          <div class="rt-row" style="padding-left:10px"><span class="rt-dot green"></span><span>child-1</span><span class="rt-spark"></span></div>
+          <div class="rt-row active" style="padding-left:10px"><span class="rt-dot blue"></span><span>child-2</span><span class="rt-spark"></span></div>
+          <div class="rt-row" style="padding-left:20px"><span class="rt-dot blue"></span><span>grandchild-a</span></div>
+          <div class="rt-row" style="padding-left:20px"><span class="rt-dot amber"></span><span>grandchild-b</span></div>
+          <div class="rt-row" style="padding-left:10px"><span class="rt-dot gray"></span><span>child-3 queued</span></div>
+        </div>
+        <div class="lm-grid">
+          <div class="lm-cell"><div class="lm-prompt">child-2</div><div class="lm-out">> Refactor api...</div><div class="lm-out">▊</div></div>
+          <div class="lm-cell"><div class="lm-prompt">grandchild-a</div><div class="lm-out">> Edit auth.ts</div><div class="lm-out">▊</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>變體 1 — 富資訊側邊樹</h3>
+      <p>側欄每個節點都有狀態彩點（執行中藍脈動 / 完成綠 / 等待灰 / 注意黃）+ 活動火花圖。一眼看 10+ 節點誰在動、誰卡住。<strong>不加畫布</strong>。實作成本最低。</p>
+    </div>
+  </div>
+
+  <!-- Option B: Toggleable canvas view -->
+  <div class="card" data-choice="canvas-toggle" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="lm-label">變體 2 — 可切換畫布總覽（按鍵 / Tab 切到 C 模式）</div>
+      <div class="layout-mock">
+        <div class="view-tabs">
+          <span class="vt active">B 工作模式</span>
+          <span class="vt">⌘K Canvas</span>
+        </div>
+        <div class="lm-tree">
+          <div class="rt-row"><span class="rt-dot gray"></span>▾ main-claude</div>
+          <div class="rt-row active" style="padding-left:10px"><span class="rt-dot blue"></span>child-1</div>
+          <div class="rt-row" style="padding-left:10px"><span class="rt-dot gray"></span>child-2</div>
+          <div class="rt-row" style="padding-left:20px"><span class="rt-dot gray"></span>grandchild-a</div>
+        </div>
+        <div class="lm-grid">
+          <div class="lm-cell"><div class="lm-prompt">child-1</div><div class="lm-out">> Building...</div><div class="lm-out">▊</div></div>
+          <div class="lm-cell"><div class="lm-prompt">main</div><div class="lm-out">> Coordinating</div><div class="lm-out">▊</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>變體 2 — 可切換畫布總覽</h3>
+      <p>日常用 B；按 ⌘K 或點 Tab 切到 C 全畫布視角，看整個樹的空間結構與依賴。再按一下回 B。<strong>不疊加，是切換</strong>。適合「偶爾想退一步看全局」。實作成本中。</p>
+    </div>
+  </div>
+
+  <!-- Option C: Both - rich sidebar + canvas toggle -->
+  <div class="card" data-choice="both" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="lm-label">變體 3 — 兩個都加（富側欄 + 可切換畫布 + 側欄底部 minimap）</div>
+      <div class="layout-mock">
+        <div class="view-tabs">
+          <span class="vt active">B</span>
+          <span class="vt">⌘K Canvas</span>
+        </div>
+        <div class="lm-tree">
+          <div class="rt-row"><span class="rt-dot blue"></span>▾ main-claude</div>
+          <div class="rt-row" style="padding-left:10px"><span class="rt-dot green"></span><span>child-1</span><span class="rt-spark"></span></div>
+          <div class="rt-row active" style="padding-left:10px"><span class="rt-dot blue"></span><span>child-2</span><span class="rt-spark"></span></div>
+          <div class="rt-row" style="padding-left:20px"><span class="rt-dot blue"></span>grandchild-a</div>
+          <div class="rt-row" style="padding-left:20px"><span class="rt-dot amber"></span>grandchild-b</div>
+          <div class="canvas-mini">
+            <div class="cm-node" style="background:#4fb3ff;left:48%;top:8px;animation:pulse 1.5s infinite"></div>
+            <div class="cm-node" style="background:#7adba0;left:18%;top:30px"></div>
+            <div class="cm-node" style="background:#4fb3ff;left:48%;top:30px;animation:pulse 1.5s infinite"></div>
+            <div class="cm-node" style="background:#3a4150;left:78%;top:30px"></div>
+            <div class="cm-node" style="background:#4fb3ff;left:38%;top:46px;animation:pulse 1.5s infinite"></div>
+            <div class="cm-node" style="background:#e8b86a;left:58%;top:46px"></div>
+            <svg width="100%" height="100%" style="position:absolute;top:0;left:0">
+              <line x1="50%" y1="14" x2="22%" y2="34" stroke="#2a2f38" stroke-width="0.5"/>
+              <line x1="50%" y1="14" x2="50%" y2="34" stroke="#2a2f38" stroke-width="0.5"/>
+              <line x1="50%" y1="14" x2="80%" y2="34" stroke="#2a2f38" stroke-width="0.5"/>
+              <line x1="50%" y1="38" x2="40%" y2="50" stroke="#2a2f38" stroke-width="0.5"/>
+              <line x1="50%" y1="38" x2="60%" y2="50" stroke="#2a2f38" stroke-width="0.5"/>
+            </svg>
+          </div>
+        </div>
+        <div class="lm-grid">
+          <div class="lm-cell"><div class="lm-prompt">child-2</div><div class="lm-out">> Working...</div><div class="lm-out">▊</div></div>
+          <div class="lm-cell"><div class="lm-prompt">grandchild-a</div><div class="lm-out">> Edit</div><div class="lm-out">▊</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>變體 3 — 兩個都加 + minimap</h3>
+      <p>富側欄（狀態 + 火花）+ 側欄底部小 minimap 畫布（隨時瞥一眼整體形狀）+ ⌘K 切到完整畫布視圖。最豐富，工程量最大但最有「指揮中心」感。</p>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:24px">點選你偏好的，或回 terminal 補充想法</p>

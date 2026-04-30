@@ -1,0 +1,138 @@
+# CloudeClaw — Claude 專案指引
+
+> 這個檔案會在 Claude 啟動於本目錄時自動載入。
+> **它的唯一目的：把你導向正確的進度檔案，從中斷處接續工作。**
+
+---
+
+## 專案是什麼
+
+CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CLI session。
+
+核心特色：
+1. **平行任務**：多個 Claude 各自處理不同任務，UI 總覽進度
+2. **多專案切換**：每個 Claude session 綁定一個專案目錄
+3. **主從派工 + 樹狀結構**：主 Claude 可以 spawn 子 Claude，子 Claude 又能 spawn 孫 Claude，整體形成可觀察、可追蹤的樹狀層級
+
+每個 terminal 是真實的 `claude` CLI 子進程；UI 只負責「容器、管理、串接」。
+
+---
+
+## ⚡ 接續 session 的標準流程
+
+當你（Claude）在新 session 中啟動於此目錄時：
+
+1. **第一步**：讀取 `D:\workspace\CloudeClaw\PROGRESS.md`
+   - 這是專案的**單一真實來源**，記錄所有訪談紀錄、決策、實作步驟、進度。
+2. **第二步**：在 PROGRESS.md 的「實作進度」章節，找出最後一個 `[x]` 的下一個 `[ ]`
+   - 那就是當前進度斷點。
+3. **第三步**：根據斷點所在 phase，採取對應動作：
+   - 在 **Phase 0（訪談與設計）**：繼續訪談，下一個待問問題寫在「訪談紀錄」最末。
+   - 在 **Phase 1（撰寫 spec）**：讀 `docs/superpowers/specs/` 下的設計文件，繼續寫或修改。
+   - 在 **Phase 2（撰寫 plan）**：讀 `docs/superpowers/plans/` 下的計劃文件。
+   - 在 **Phase 3（實作）**：讀 plan，從未完成的 task 接手。
+4. **第四步**：必要時呼叫對應 skill：
+   - 訪談中 → `superpowers:brainstorming`
+   - 寫 spec / plan → `superpowers:writing-plans`
+   - 執行實作 → `superpowers:executing-plans` 或 `superpowers:subagent-driven-development`
+5. **第五步**：每完成一個步驟，**立即更新 `PROGRESS.md` 的對應 checkbox**（從 `[ ]` 改成 `[x]`），並加上日期。
+
+---
+
+## 關鍵路徑
+
+| 用途 | 路徑 |
+|------|------|
+| 進度檔（你的主要參考） | `D:\workspace\CloudeClaw\PROGRESS.md` |
+| 本檔（CLAUDE.md） | `D:\workspace\CloudeClaw\CLAUDE.md` |
+| 設計文件（spec） | `D:\workspace\CloudeClaw\docs\superpowers\specs\` |
+| 實作計劃（plan） | `D:\workspace\CloudeClaw\docs\superpowers\plans\` |
+| Brainstorm 視覺伴侶 session | `D:\workspace\CloudeClaw\.superpowers\brainstorm\` |
+
+---
+
+## 已凍結的核心決策（不要重新討論）
+
+| ID | 決策 | 來源 |
+|----|------|------|
+| D1 | 同時支援平行任務 / 多專案切換 / 主從派工三種使用情境 | Q1 |
+| D2 | 子 Claude 必須可觀察、可追蹤其 terminal 內容（不可黑盒） | Q1 |
+| D3 | 每個 session 是真實 Claude Code CLI 子進程 | Q2 |
+| D4 | 平台採用本地 Web App（local server + 瀏覽器） | Q3 |
+| D5 | Session 採樹狀結構，任意深度巢狀，動態 10+ 規模 | Q4 |
+| D6 | spawn 雙路徑：使用者手動 + 主 Claude 透過自訂 MCP 工具 | Q5 |
+| D7 | 子任務完成後的回報模式（自動 / 手動）由 spawn 時選擇 | Q5 |
+| D8 | 採用 B 佈局：左側樹 + 右側釘選多面板（自動 grid） | Q6 |
+| D9 | 技術棧：前端 React、後端 Node.js | Q6 |
+| D10 | 分階段強化：v1 富側欄 → v2 切換畫布 → v3 + minimap | Q6.5 |
+| D11 | 多專案以折疊群組呈現於側欄；所有大項都有 +/- 控制 | Q7 |
+| D12 | 子 session 預設繼承父 cwd，spawn 時可覆寫 | Q7 |
+| D13 | spawn pipeline 抽象為泛用 inbound API；保留 Slack/Asana 等外部整合擴充點 | Q7 |
+| D14 | 後端為常駐 daemon（手動啟動），UI 是觀察視窗 | Q8 |
+| D15 | Session stdout/stderr 串流寫磁碟，提供瀏覽 / 刪除 / 保留策略 UI | Q8 |
+| D16 | 部署形態：localhost-only + 必要時公網隧道（ngrok/cloudflared） | Q9 |
+| D17 | 所有 inbound 端點要求共享密鑰 / API token 認證 | Q9 |
+| D18 | UI 採暗色主題、標準資訊密度（v1 不提供亮色切換） | Q10 |
+| D19 | 採用方案 C：分層遞進（Phase 0 → 1 → 2 → 3，每階段都可用） | 方案選擇 |
+| D20 | Phase 0 即含 Settings UI；可調：backlogBytes（預設 50 KB）、autoCleanup、compression | Section 4 |
+| D21 | Phase 0 起即實作 CleanupSweeper + CompressionService | Section 4 |
+| D22 | Settings UI 中 backlog 用數字輸入框；偏好精確數字輸入而非滑桿 | Section 4 |
+
+> 完整訪談紀錄與待決事項請看 `PROGRESS.md`。每輪有新決策時兩邊都要同步。
+
+---
+
+## 工作風格約定
+
+- **進度為王**：每完成一步立即勾選 `PROGRESS.md`，不要批次更新。
+- **訪談時一次只問一題**（superpowers brainstorming skill 規範）。
+- **禁止跳過設計**：未經使用者批准的設計階段，不可開始寫實作程式碼。
+- **回應使用者用中文**（本專案使用者偏好中文）。
+- **重要選擇先列選項 A/B/C**，並附上你的建議與理由，讓使用者好決定。
+- **🛡️ Session context 風險管理（強制）**：
+  - **每次規劃下一步前**（提下一個設計 section、開始實作下一個 task、開新討論主題前），先評估目前 session context 使用率。
+  - 如果觀察到使用率 **接近或超過 85%**（給自己 10% buffer，不要等到 95% 才動），立刻：
+    1. 暫停當前討論
+    2. 把當下的進度、決策、未完成事項、下一步計畫**完整寫入 `PROGRESS.md` 對應位置**
+    3. 同步更新 `CLAUDE.md` 若有新凍結決策
+    4. 主動告訴使用者：「Session 使用率已達 X%，已儲存當前狀態到 PROGRESS.md，建議重啟 session 後續用 `請接續工作` 接回」
+  - 永遠假設 session 可能下一輪就被截斷 —— 寧可早記錄、不要等。
+  - 評估方式：對話越長、tool 呼叫越多、附加檔案越大 → 越該記錄。沒有精確 token 計數時就保守一點。
+
+---
+
+## Visual Companion 伺服器
+
+如果需要展示視覺化內容（mockup、佈局、UI 比較）：
+
+- 之前的 session 啟動位置：`http://localhost:50173`
+- 若伺服器已關閉，重啟方式：
+  ```bash
+  bash "C:/Users/rickychang/.claude/plugins/cache/claude-plugins-official/superpowers/5.0.7/skills/brainstorming/scripts/start-server.sh" --project-dir "D:/workspace/CloudeClaw"
+  ```
+  並用 `run_in_background: true`。
+- 連線資訊位於最新 session 目錄下的 `state/server-info`。
+
+---
+
+## Session 中斷時最常見的下一步
+
+> 開新 session 時，使用者通常會說「請接續我們之前的工作」。
+> 你的標準回應：
+> 1. 讀 `PROGRESS.md`
+> 2. 摘要：目前在 Phase X，已完成到第 N 步，下一步是 Y
+> 3. 確認後再繼續，不要自行往下兩三步
+
+---
+
+## 當前狀態快照（每次 checkpoint 時更新）
+
+**最後更新**：2026-04-30，使用者觸發 85% checkpoint
+
+**所在位置**：Phase 0 設計階段，Section 5 已呈現 mockup（`frontend.html`），等使用者確認
+
+**下一步**：使用者確認 Section 5 → 進 Section 6（Phase 0 範圍 / 錯誤處理 / 測試策略）→ 寫 spec 到 `docs/superpowers/specs/2026-04-30-cloudeclaw-design.md`
+
+**完整對話狀態**：見 `PROGRESS.md` 第 6 章「對話狀態」與「Section 5/6」摘要
+
+**Visual companion 伺服器**：可能已關閉。新 session 接續時若需繼續視覺化討論，重啟伺服器（指令見上方）；但 Section 5 之後的內容也可純文字進行（看使用者偏好）

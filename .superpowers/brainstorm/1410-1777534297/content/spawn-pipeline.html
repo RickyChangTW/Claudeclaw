@@ -1,0 +1,126 @@
+<h2>設計 Section 3：Spawn pipeline 與 session 生命週期</h2>
+<p class="subtitle">三條觸發路徑、統一管線、生 / 終結 / 父子互動的順序</p>
+
+<style>
+  .pipe { background:#0a0c10; border:1px solid #2a2f38; border-radius:6px; padding:18px; }
+  .lane { margin-bottom:24px; }
+  .lane-title { font-size:12px; color:#4fb3ff; font-weight:600; margin-bottom:10px; padding-bottom:4px; border-bottom:1px solid #2a2f38; }
+  .step { background:#1a1d23; border:1px solid #2a2f38; border-radius:4px; padding:8px 12px; margin-bottom:6px; font-size:11px; color:#c8d3e0; display:flex; gap:8px; align-items:flex-start; }
+  .step-n { color:#4fb3ff; font-weight:700; min-width:20px; font-family:monospace; }
+  .step-actor { color:#e8b86a; font-family:monospace; min-width:130px; font-size:10px; }
+  .step-detail { flex:1; color:#a8b8cc; line-height:1.5; }
+  .step-detail code { color:#7adba0; background:#0f1115; padding:1px 4px; border-radius:2px; font-size:10px; }
+  .arrow-down { text-align:center; color:#3a4150; font-size:14px; margin:2px 0; }
+
+  .branches { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:14px; }
+  .branch { background:#1a1d23; border:1px solid #3a4150; border-radius:4px; padding:8px; }
+  .branch.phase0 { border-color:#4fb3ff; }
+  .branch.phase1 { border-color:#7adba0; }
+  .branch.phase2 { border-color:#3a4150; opacity:.7; border-style:dashed; }
+  .branch-title { font-size:10px; color:#c8d3e0; font-weight:600; margin-bottom:4px; }
+  .branch-tag { font-size:8px; padding:1px 6px; border-radius:8px; background:#0f1115; }
+  .branch-tag.p0 { color:#4fb3ff; }
+  .branch-tag.p1 { color:#7adba0; }
+  .branch-tag.p2 { color:#7a8898; }
+  .branch-detail { font-size:10px; color:#a8b8cc; margin-top:6px; line-height:1.5; }
+
+  .converge { background:#1e2a38; border:2px dashed #4fb3ff; border-radius:6px; padding:10px; text-align:center; font-size:11px; color:#4fb3ff; margin-bottom:14px; font-weight:600; }
+
+  .term-block { background:#0a0c10; border:1px solid #2a2f38; border-radius:6px; padding:14px; margin-top:16px; }
+  .term-row { display:flex; gap:10px; align-items:center; margin-bottom:8px; font-size:11px; }
+  .term-trigger { background:#1a1d23; border:1px solid #3a4150; border-radius:14px; padding:3px 10px; color:#e8b86a; font-size:10px; font-family:monospace; min-width:120px; text-align:center; }
+  .term-action { color:#a8b8cc; flex:1; }
+
+  .mcp-box { background:#0f1115; border:1px solid #7adba0; border-radius:6px; padding:12px; margin-top:14px; }
+  .mcp-title { color:#7adba0; font-size:11px; font-weight:600; margin-bottom:8px; }
+  .tool { font-family:monospace; font-size:10px; color:#a8b8cc; line-height:1.6; padding:2px 0; }
+  .tool .tname { color:#4fb3ff; }
+  .tool .targ { color:#e8b86a; }
+</style>
+
+<h3>三條 spawn 觸發路徑（前段不同，後段共用）</h3>
+<div class="branches">
+  <div class="branch phase0">
+    <div class="branch-title">UI 觸發 <span class="branch-tag p0">Phase 0</span></div>
+    <div class="branch-detail">使用者在側欄按「+ Spawn」→ 跳出表單（task / cwd / reportMode）→ <code>POST /api/spawn</code></div>
+  </div>
+  <div class="branch phase1">
+    <div class="branch-title">MCP 觸發 <span class="branch-tag p1">Phase 1</span></div>
+    <div class="branch-detail">主 Claude 呼叫 <code>cloudeclaw__spawn_child(...)</code> → MCP server 收到 → 內部呼叫 SpawnService</div>
+  </div>
+  <div class="branch phase2">
+    <div class="branch-title">Webhook 觸發 <span class="branch-tag p2">Phase 2</span></div>
+    <div class="branch-detail">Slack/Asana → tunnel → <code>POST /api/webhook/spawn</code> 帶 token → 解析 payload</div>
+  </div>
+</div>
+
+<div class="converge">↓ 三條路徑都收斂到 <code style="color:inherit;background:none">SpawnService.spawn(request)</code> ↓</div>
+
+<h3>統一 Spawn 序列（任何路徑都走這 8 步）</h3>
+<div class="pipe">
+  <div class="step"><span class="step-n">1.</span><span class="step-actor">SpawnService</span><span class="step-detail">驗證 request：parent 存在？cwd 可讀？token 合法？任一失敗回 4xx。</span></div>
+  <div class="arrow-down">↓</div>
+  <div class="step"><span class="step-n">2.</span><span class="step-actor">SpawnService</span><span class="step-detail">解析 cwd：未指定 → 繼承 parent.cwd（root 用 project.cwd）。<strong>D12</strong></span></div>
+  <div class="arrow-down">↓</div>
+  <div class="step"><span class="step-n">3.</span><span class="step-actor">SpawnService</span><span class="step-detail">產生 session id（uuid），組 Session 物件，狀態 = <code>starting</code>。</span></div>
+  <div class="arrow-down">↓</div>
+  <div class="step"><span class="step-n">4.</span><span class="step-actor">SessionStore</span><span class="step-detail">寫入記憶體樹 + 寫 meta.json + events.jsonl 加 <code>spawning</code> 事件。</span></div>
+  <div class="arrow-down">↓</div>
+  <div class="step"><span class="step-n">5.</span><span class="step-actor">WS Broadcast</span><span class="step-detail">推送 <code>session.created</code> 給所有連線 UI（樹立刻長出新節點）。</span></div>
+  <div class="arrow-down">↓</div>
+  <div class="step"><span class="step-n">6.</span><span class="step-actor">ProcessManager</span><span class="step-detail">用 node-pty 啟動 <code>claude</code>，cwd 設定，env 注入 <code>CLOUDECLAW_SESSION_ID</code>、<code>CLOUDECLAW_PARENT_ID</code>、<code>CLOUDECLAW_TOKEN</code>。</span></div>
+  <div class="arrow-down">↓</div>
+  <div class="step"><span class="step-n">7.</span><span class="step-actor">ProcessManager</span><span class="step-detail">PTY 就緒後（等 N ms 偵測 prompt），把 spawn 帶來的 task prompt 寫入 stdin。狀態 → <code>working</code>。</span></div>
+  <div class="arrow-down">↓</div>
+  <div class="step"><span class="step-n">8.</span><span class="step-actor">SpawnService</span><span class="step-detail">回應觸發者：UI 拿到 sessionId 自動聚焦；MCP 拿到 sessionId 給主 Claude；webhook 回 201。</span></div>
+</div>
+
+<h3>父子通訊：MCP 工具集（Phase 1）</h3>
+<div class="mcp-box">
+  <div class="mcp-title">CloudeClaw 提供給跑中 Claude 的 MCP 工具</div>
+  <div class="tool"><span class="tname">cloudeclaw__spawn_child</span>(<span class="targ">task</span>: str, <span class="targ">cwd</span>?: str, <span class="targ">reportMode</span>?: 'auto'|'manual') → <code>{ sessionId }</code></div>
+  <div class="tool"><span class="tname">cloudeclaw__report_to_parent</span>(<span class="targ">summary</span>: str, <span class="targ">attachments</span>?: any) → 推訊息到父 session 的 context</div>
+  <div class="tool"><span class="tname">cloudeclaw__list_siblings</span>() → 列出同父的兄弟 session 概況（id / 狀態 / 最後一行輸出）</div>
+  <div class="tool"><span class="tname">cloudeclaw__get_self</span>() → 自己這個 session 的 metadata（task、parent、reportMode）</div>
+  <div style="margin-top:8px;font-size:10px;color:#7a8898">
+    MCP server 跟 backend daemon 同進程。每個 Claude 子進程啟動時用 <code>--mcp-config</code> 指向 daemon 提供的設定，env 帶 SESSION_ID 讓工具知道「呼叫者是誰」。
+  </div>
+</div>
+
+<h3>Report-to-parent 兩種模式（D7）</h3>
+<div class="branches" style="grid-template-columns:1fr 1fr">
+  <div class="branch phase1">
+    <div class="branch-title">reportMode = 'auto'</div>
+    <div class="branch-detail">子 session 終結 / 呼叫 <code>report_to_parent</code> 時，自動把 summary 寫入父 session 的 stdin（標記為 system message：<code>[child-X completed: ...]</code>），父 Claude 自然在下個 turn 看到。</div>
+  </div>
+  <div class="branch phase1">
+    <div class="branch-title">reportMode = 'manual'</div>
+    <div class="branch-detail">不自動注入。子的輸出仍在 UI 可見、可複製，由你手動轉達。適合「子任務只是 spike，結果不該污染父 context」的情境。</div>
+  </div>
+</div>
+
+<h3>終結路徑與級聯規則</h3>
+<div class="term-block">
+  <div class="term-row">
+    <span class="term-trigger">PTY 自然 exit 0</span>
+    <span class="term-action">→ status = <code style="color:#7adba0">exited:ok</code>，事件寫 events.jsonl，UI 顯示 ✓ 圖示，stream.log 保留可回看</span>
+  </div>
+  <div class="term-row">
+    <span class="term-trigger">PTY exit ≠ 0</span>
+    <span class="term-action">→ status = <code style="color:#e85a5a">exited:error</code>，UI 紅色標記 + 退出碼，可一鍵複製錯誤上下文</span>
+  </div>
+  <div class="term-row">
+    <span class="term-trigger">使用者按 Kill</span>
+    <span class="term-action">→ SIGTERM；3 秒後 SIGKILL 兜底；status = <code style="color:#e8b86a">killed</code></span>
+  </div>
+  <div class="term-row">
+    <span class="term-trigger">Kill 父節點</span>
+    <span class="term-action">→ 預設詢問「也終結 N 個後代？」；可在設定改成「不問直接級聯」或「永遠不級聯」</span>
+  </div>
+  <div class="term-row">
+    <span class="term-trigger">Daemon 崩潰</span>
+    <span class="term-action">→ 重啟時讀 sessions.json + events.jsonl 重建樹（已死 session 標 <code>orphaned</code>）；活著的 PTY 失聯（Phase 0 不嘗試重連，後續可加）</span>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:24px">看完回 terminal 給結論</p>

@@ -1,0 +1,130 @@
+<h2>樹狀 UI 怎麼呈現？</h2>
+<p class="subtitle">這是 CloudeClaw 最關鍵的 UX 決定 — 決定使用者每天「看見什麼」</p>
+
+<style>
+  .layout-mock { background:#1a1d23; border:1px solid #2a2f38; border-radius:6px; padding:12px; height:180px; display:flex; gap:6px; }
+  .lm-tree { background:#0f1115; border:1px solid #2a2f38; border-radius:4px; padding:8px; width:30%; font-size:9px; color:#8a96a6; }
+  .lm-pane { background:#0f1115; border:1px solid #2a2f38; border-radius:4px; flex:1; padding:8px; font-size:9px; color:#8a96a6; }
+  .lm-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px; flex:1; }
+  .lm-cell { background:#0f1115; border:1px solid #2a2f38; border-radius:4px; padding:6px; font-size:8px; color:#8a96a6; min-height:50px; }
+  .lm-canvas { background:#0f1115; border:1px solid #2a2f38; border-radius:4px; flex:1; position:relative; }
+  .lm-node { position:absolute; background:#1a1d23; border:1px solid #3a4150; border-radius:4px; padding:4px 6px; font-size:8px; color:#c8d3e0; white-space:nowrap; }
+  .lm-edge { position:absolute; background:#3a4150; height:1px; transform-origin:left center; }
+  .lm-tree-line { line-height:1.6; }
+  .lm-tree-line.active { color:#4fb3ff; background:#1e2a38; padding:0 4px; border-radius:2px; }
+  .lm-prompt { color:#5a6878; }
+  .lm-out { color:#a8b8cc; }
+  .lm-label { font-size:9px; color:#5a6878; text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; }
+  .lm-row { display:flex; gap:6px; flex:1; }
+  .lm-tree-bar { background:#0f1115; border:1px solid #2a2f38; border-radius:4px; padding:6px; height:40px; font-size:8px; color:#8a96a6; display:flex; align-items:center; gap:8px; }
+  .lm-pill { background:#1a1d23; border:1px solid #3a4150; border-radius:10px; padding:1px 8px; }
+  .lm-pill.active { background:#1e2a38; border-color:#4fb3ff; color:#4fb3ff; }
+</style>
+
+<div class="cards">
+
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="lm-label">Layout A — 側邊樹 + 單一焦點</div>
+      <div class="layout-mock">
+        <div class="lm-tree">
+          <div class="lm-tree-line">▾ main-claude</div>
+          <div class="lm-tree-line" style="margin-left:10px">▾ child-1</div>
+          <div class="lm-tree-line active" style="margin-left:20px">● grandchild-a</div>
+          <div class="lm-tree-line" style="margin-left:20px">○ grandchild-b</div>
+          <div class="lm-tree-line" style="margin-left:10px">○ child-2</div>
+        </div>
+        <div class="lm-pane">
+          <div class="lm-prompt">$ claude</div>
+          <div class="lm-out">grandchild-a:</div>
+          <div class="lm-out">> Working on auth...</div>
+          <div class="lm-out">> Edit src/auth.ts</div>
+          <div class="lm-out">> Run tests... ✓</div>
+          <div class="lm-prompt">▊</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — 側邊樹 + 單一焦點</h3>
+      <p>左邊樹 / 右邊一個全尺寸 terminal。像 VS Code 風格。一次只看一個 session，聚焦最深。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="lm-label">Layout B — 側邊樹 + 多面板（可釘選比較）</div>
+      <div class="layout-mock">
+        <div class="lm-tree">
+          <div class="lm-tree-line">▾ main-claude</div>
+          <div class="lm-tree-line active" style="margin-left:10px">📌 child-1</div>
+          <div class="lm-tree-line active" style="margin-left:10px">📌 child-2</div>
+          <div class="lm-tree-line" style="margin-left:10px">○ child-3</div>
+        </div>
+        <div class="lm-grid">
+          <div class="lm-cell"><div class="lm-prompt">child-1</div><div class="lm-out">> Refactor api...</div><div class="lm-out">> ✓ done</div></div>
+          <div class="lm-cell"><div class="lm-prompt">child-2</div><div class="lm-out">> Write tests</div><div class="lm-out">▊</div></div>
+          <div class="lm-cell" style="grid-column:1/-1"><div class="lm-prompt">main-claude</div><div class="lm-out">> Coordinating subtasks</div><div class="lm-out">▊</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — 側邊樹 + 多面板（釘選比較）</h3>
+      <p>左邊樹 / 右邊可同時顯示多個你「釘選」的 terminal，自動 grid。適合多任務並排監控、跨 session 對照輸出。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="lm-label">Layout C — 空間畫布（節點圖 + 預覽）</div>
+      <div class="layout-mock">
+        <div class="lm-canvas">
+          <div class="lm-node" style="left:42%;top:8px;">main-claude<br><span style="color:#5a6878;font-size:7px">planning…</span></div>
+          <div class="lm-node" style="left:8%;top:60px;">child-1<br><span style="color:#7adba0;font-size:7px">✓ done</span></div>
+          <div class="lm-node" style="left:42%;top:60px;background:#1e2a38;border-color:#4fb3ff">child-2<br><span style="color:#4fb3ff;font-size:7px">running…</span></div>
+          <div class="lm-node" style="left:74%;top:60px;">child-3<br><span style="color:#5a6878;font-size:7px">queued</span></div>
+          <div class="lm-node" style="left:36%;top:118px;font-size:7px">grandchild-a</div>
+          <div class="lm-node" style="left:54%;top:118px;font-size:7px">grandchild-b</div>
+          <svg width="100%" height="100%" style="position:absolute;top:0;left:0;pointer-events:none">
+            <line x1="48%" y1="28" x2="16%" y2="62" stroke="#3a4150"/>
+            <line x1="50%" y1="28" x2="50%" y2="62" stroke="#3a4150"/>
+            <line x1="52%" y1="28" x2="82%" y2="62" stroke="#3a4150"/>
+            <line x1="48%" y1="80" x2="42%" y2="118" stroke="#3a4150"/>
+            <line x1="52%" y1="80" x2="60%" y2="118" stroke="#3a4150"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C — 空間畫布（節點圖）</h3>
+      <p>整個畫面就是一張樹狀圖，每個節點是一個小卡片（顯示狀態、最後一行輸出）。點擊節點放大看完整 terminal。最有「指揮中心」感，但 session 多時會擠。</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="d" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="lm-label">Layout D — 上下分層（樹小地圖 + 終端機網格）</div>
+      <div class="layout-mock" style="flex-direction:column">
+        <div class="lm-tree-bar">
+          <span class="lm-pill">main</span>
+          <span style="color:#3a4150">→</span>
+          <span class="lm-pill active">child-1</span>
+          <span class="lm-pill">child-2</span>
+          <span style="color:#3a4150">→</span>
+          <span class="lm-pill active">grandchild-a</span>
+          <span class="lm-pill">grandchild-b</span>
+        </div>
+        <div class="lm-grid" style="flex:1">
+          <div class="lm-cell"><div class="lm-prompt">child-1</div><div class="lm-out">> Build module</div><div class="lm-out">▊</div></div>
+          <div class="lm-cell"><div class="lm-prompt">grandchild-a</div><div class="lm-out">> Edit auth.ts</div><div class="lm-out">▊</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>D — 上下分層（樹小地圖 + 終端機網格）</h3>
+      <p>頂部是一條可摺疊的樹狀導覽列／麵包屑（顯示結構與狀態），下面是「你目前選中要看」的 terminal 網格。樹圖小但隨時可見，下方終端機空間最大。</p>
+    </div>
+  </div>
+
+</div>
+
+<p class="subtitle" style="margin-top:24px">點選你偏好的，或回 terminal 補充想法</p>

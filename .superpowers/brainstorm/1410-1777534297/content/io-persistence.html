@@ -1,0 +1,169 @@
+<h2>設計 Section 4：Terminal I/O 流與磁碟持久化</h2>
+<p class="subtitle">PTY ↔ WebSocket ↔ xterm.js 的三段接力，加上磁碟落地與清理</p>
+
+<style>
+  .flow-block { background:#0a0c10; border:1px solid #2a2f38; border-radius:6px; padding:16px; margin-bottom:18px; }
+  .flow-title { font-size:12px; color:#4fb3ff; font-weight:600; margin-bottom:12px; padding-bottom:6px; border-bottom:1px solid #2a2f38; }
+  .stage { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .actor { background:#1a1d23; border:1px solid #3a4150; border-radius:4px; padding:6px 10px; min-width:130px; font-size:10px; color:#c8d3e0; font-family:monospace; }
+  .actor.pty { border-color:#e8b86a; }
+  .actor.pm { border-color:#4fb3ff; }
+  .actor.disk { border-color:#7adba0; }
+  .actor.ws { border-color:#e8b86a; }
+  .actor.term { border-color:#7adba0; }
+  .arrow { color:#4fb3ff; font-size:14px; }
+  .label { color:#a8b8cc; font-size:10px; flex:1; }
+
+  .protocol-table { width:100%; border-collapse:collapse; font-size:10px; margin-top:8px; }
+  .protocol-table th { background:#1a1d23; color:#4fb3ff; padding:6px 8px; text-align:left; border:1px solid #2a2f38; }
+  .protocol-table td { background:#0f1115; color:#a8b8cc; padding:5px 8px; border:1px solid #2a2f38; font-family:monospace; vertical-align:top; }
+  .protocol-table .dir { color:#e8b86a; min-width:60px; }
+  .protocol-table .type { color:#7adba0; min-width:160px; }
+
+  .disk-tree { background:#0a0c10; border:1px solid #2a2f38; border-radius:4px; padding:12px; font-family:monospace; font-size:10px; color:#a8b8cc; line-height:1.7; }
+  .disk-tree .path { color:#4fb3ff; }
+  .disk-tree .comment { color:#5a6878; }
+  .disk-tree .file { color:#c8d3e0; }
+
+  .file-detail { background:#1a1d23; border:1px solid #3a4150; border-radius:4px; padding:10px 12px; margin-bottom:10px; }
+  .file-detail-title { font-family:monospace; color:#4fb3ff; font-size:11px; font-weight:600; margin-bottom:4px; }
+  .file-detail-body { font-size:10px; color:#a8b8cc; line-height:1.6; }
+  .sample { background:#0a0c10; border-left:2px solid #3a4150; padding:6px 10px; margin-top:6px; font-family:monospace; font-size:9px; color:#7a8898; line-height:1.6; }
+
+  .cleanup-row { display:flex; gap:10px; align-items:center; margin-bottom:8px; font-size:11px; }
+  .cleanup-trigger { background:#1a1d23; border:1px solid #3a4150; border-radius:14px; padding:3px 10px; color:#e8b86a; font-size:10px; min-width:160px; text-align:center; font-family:monospace; }
+  .cleanup-action { color:#a8b8cc; flex:1; }
+  .phase-tag { font-size:8px; padding:1px 6px; border-radius:8px; background:#0f1115; }
+  .phase-tag.p0 { color:#4fb3ff; border:1px solid #4fb3ff44; }
+  .phase-tag.p2 { color:#7a8898; border:1px solid #3a4150; }
+</style>
+
+<!-- OUTPUT PATH -->
+<div class="flow-block">
+  <div class="flow-title">① Output 路徑：PTY 輸出 → 瀏覽器渲染（每個 chunk 都跑這個）</div>
+  <div class="stage">
+    <div class="actor pty">claude PTY</div>
+    <span class="arrow">→</span>
+    <div class="actor pm">ProcessManager</div>
+    <span class="label">pty.on('data') 收 utf-8 字串 chunk</span>
+  </div>
+  <div class="stage" style="padding-left:160px">
+    <span class="arrow">↓ 分流</span>
+  </div>
+  <div class="stage" style="padding-left:160px">
+    <div class="actor disk">DiskLogger</div>
+    <span class="label">append 到 <code style="color:#7adba0">stream.log</code>（原始 bytes，含 ANSI）</span>
+  </div>
+  <div class="stage" style="padding-left:160px">
+    <div class="actor ws">WS Broadcast</div>
+    <span class="label">推 <code style="color:#e8b86a">{type:'output', sessionId, chunk}</code> 給訂閱此 session 的 client</span>
+  </div>
+  <div class="stage" style="padding-left:330px">
+    <span class="arrow">→</span>
+    <div class="actor term">xterm.js</div>
+    <span class="label">term.write(chunk) — ANSI codes 自動解析渲染</span>
+  </div>
+</div>
+
+<!-- INPUT PATH -->
+<div class="flow-block">
+  <div class="flow-title">② Input 路徑：使用者打字 → 進入 PTY stdin</div>
+  <div class="stage">
+    <div class="actor term">xterm.js</div>
+    <span class="arrow">→</span>
+    <div class="actor ws">WS Client</div>
+    <span class="label">term.onData(data) → send <code style="color:#e8b86a">{type:'input', sessionId, data}</code></span>
+  </div>
+  <div class="stage">
+    <div class="actor ws">WS Server</div>
+    <span class="arrow">→</span>
+    <div class="actor pm">ProcessManager</div>
+    <span class="label">pm.write(sessionId, data) → pty.write(data)</span>
+  </div>
+</div>
+
+<!-- SUBSCRIPTION -->
+<div class="flow-block">
+  <div class="flow-title">③ 訂閱模型（避免每個 client 都收 100% 流量）</div>
+  <div style="font-size:11px;color:#a8b8cc;line-height:1.6">
+    瀏覽器只訂閱「目前釘選 + 側欄聚焦」的 session。<br>
+    切換 / 加 pin 時送 <code style="color:#e8b86a">{type:'subscribe', sessionIds:[...]}</code>。<br>
+    Server 收到訂閱請求 → 先回 <code style="color:#7adba0">{type:'backlog', sessionId, chunk}</code>（從 stream.log 讀末段 N KB 給上下文）→ 接著切到 live stream。<br>
+    取消訂閱 = <code style="color:#e8b86a">{type:'unsubscribe', sessionIds:[...]}</code>。
+  </div>
+</div>
+
+<h3>WebSocket 訊息協定</h3>
+<table class="protocol-table">
+  <thead>
+    <tr><th>方向</th><th>type</th><th>欄位</th><th>用途</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="dir">C→S</td><td class="type">subscribe / unsubscribe</td><td>sessionIds: uuid[]</td><td>調整訂閱清單</td></tr>
+    <tr><td class="dir">C→S</td><td class="type">input</td><td>sessionId, data: string</td><td>使用者按鍵 / 貼上</td></tr>
+    <tr><td class="dir">C→S</td><td class="type">resize</td><td>sessionId, cols, rows</td><td>terminal 視窗 resize</td></tr>
+    <tr><td class="dir">C→S</td><td class="type">spawn</td><td>parentId?, projectId, task, cwd?, reportMode</td><td>UI spawn 請求（也可走 REST）</td></tr>
+    <tr><td class="dir">S→C</td><td class="type">backlog</td><td>sessionId, chunk: string</td><td>訂閱後立刻送的歷史末段</td></tr>
+    <tr><td class="dir">S→C</td><td class="type">output</td><td>sessionId, chunk: string</td><td>live PTY 輸出</td></tr>
+    <tr><td class="dir">S→C</td><td class="type">session.created / session.statusChanged / session.terminated</td><td>sessionId, payload</td><td>樹狀變化（所有 client 都收）</td></tr>
+    <tr><td class="dir">S→C</td><td class="type">project.added / project.removed</td><td>projectId, payload</td><td>專案清單變化</td></tr>
+    <tr><td class="dir">↔</td><td class="type">ping / pong</td><td>—</td><td>每 30s 心跳，斷線重連觸發</td></tr>
+  </tbody>
+</table>
+
+<h3>磁碟落地：每個 session 三種檔案</h3>
+<div class="disk-tree" style="margin-bottom:14px">
+  <span class="path">~/.cloudeclaw/sessions/&lt;session-id&gt;/</span><br>
+  ├── <span class="file">meta.json</span>　&nbsp;&nbsp;&nbsp;<span class="comment"># 結構化 metadata（每次狀態變動更新）</span><br>
+  ├── <span class="file">stream.log</span>　&nbsp;<span class="comment"># PTY 原始輸出 append-only（可 replay）</span><br>
+  └── <span class="file">events.jsonl</span>　<span class="comment"># 結構化生命週期事件，每行一個 JSON</span>
+</div>
+
+<div class="file-detail">
+  <div class="file-detail-title">meta.json</div>
+  <div class="file-detail-body">完整 Session 物件序列化。狀態改變時整檔覆寫（檔小、簡單）。</div>
+  <div class="sample">{ "id":"…", "parentId":"…", "projectId":"…", "cwd":"D:/repo/foo", "task":"refactor auth module", "status":"working", "pid":12345, "spawnSource":"mcp", "reportMode":"auto", "createdAt":"2026-04-30T15:42:00Z" }</div>
+</div>
+
+<div class="file-detail">
+  <div class="file-detail-title">stream.log</div>
+  <div class="file-detail-body">PTY 輸出原樣 append（含 ANSI escape）。回看時餵給離線 xterm.js → 完整 replay。Phase 0 純 plain-text；Phase 2 可加旋轉 / 壓縮。</div>
+  <div class="sample">$ claude<br>Welcome to Claude Code...<br>[1;32m✓[0m Edited src/auth.ts<br>...</div>
+</div>
+
+<div class="file-detail">
+  <div class="file-detail-title">events.jsonl</div>
+  <div class="file-detail-body">每行一個事件，方便用 grep / jq 分析、也方便重建狀態。</div>
+  <div class="sample">{"ts":"…","type":"spawning","by":"ui"}<br>{"ts":"…","type":"pty_started","pid":12345}<br>{"ts":"…","type":"status_change","from":"starting","to":"working"}<br>{"ts":"…","type":"child_spawned","childId":"…"}<br>{"ts":"…","type":"terminated","reason":"exit","code":0}</div>
+</div>
+
+<h3>儲存空間管理（D15）</h3>
+<div style="background:#0a0c10;border:1px solid #2a2f38;border-radius:6px;padding:14px">
+  <div class="cleanup-row">
+    <span class="cleanup-trigger">查看 disk 用量</span>
+    <span class="cleanup-action">UI StorageManager 顯示每 session 大小、按專案 / 時間分組可排序</span>
+    <span class="phase-tag p0">Phase 0</span>
+  </div>
+  <div class="cleanup-row">
+    <span class="cleanup-trigger">手動刪除單一 session</span>
+    <span class="cleanup-action">刪整個 session 資料夾，更新 sessions.json 索引</span>
+    <span class="phase-tag p0">Phase 0</span>
+  </div>
+  <div class="cleanup-row">
+    <span class="cleanup-trigger">批次：超過 N 天前</span>
+    <span class="cleanup-action">一鍵清掉 N 天前已 terminated 的 session</span>
+    <span class="phase-tag p2">Phase 2</span>
+  </div>
+  <div class="cleanup-row">
+    <span class="cleanup-trigger">串流 size cap</span>
+    <span class="cleanup-action">stream.log 超過 N MB 時，從前面截掉，保留尾段（最近輸出）</span>
+    <span class="phase-tag p2">Phase 2</span>
+  </div>
+  <div class="cleanup-row">
+    <span class="cleanup-trigger">自動保留策略</span>
+    <span class="cleanup-action">設定「保留最近 N 天」/「總大小不超過 G GB」自動套用</span>
+    <span class="phase-tag p2">Phase 2</span>
+  </div>
+</div>
+
+<p class="subtitle" style="margin-top:24px">看完回 terminal 給結論</p>

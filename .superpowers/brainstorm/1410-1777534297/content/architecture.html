@@ -1,0 +1,121 @@
+<h2>設計 Section 1：高層架構</h2>
+<p class="subtitle">CloudeClaw 後端 daemon、前端 UI、外部觸發三者怎麼接</p>
+
+<style>
+  .arch { background:#0f1115; border:1px solid #2a2f38; border-radius:6px; padding:24px; }
+  .layer { margin-bottom:24px; }
+  .layer-label { font-size:10px; color:#5a6878; text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; padding-left:4px; }
+  .layer-row { display:flex; gap:12px; flex-wrap:wrap; }
+  .box { background:#1a1d23; border:1px solid #3a4150; border-radius:6px; padding:10px 12px; flex:1; min-width:140px; position:relative; }
+  .box.accent { border-color:#4fb3ff; }
+  .box.success { border-color:#7adba0; }
+  .box.muted { border-style:dashed; border-color:#3a4150; opacity:.7; }
+  .box-title { font-size:12px; color:#c8d3e0; font-weight:600; margin-bottom:4px; }
+  .box-sub { font-size:10px; color:#7a8898; line-height:1.5; }
+  .box-tag { display:inline-block; font-size:8px; background:#0f1115; border:1px solid #2a2f38; padding:1px 6px; border-radius:8px; color:#5a6878; margin-top:4px; }
+  .arrows { text-align:center; color:#3a4150; font-size:14px; margin:4px 0; }
+
+  .flow { display:grid; grid-template-columns:1fr; gap:8px; background:#0a0c10; border:1px solid #2a2f38; border-radius:4px; padding:12px; margin-top:12px; }
+  .flow-row { font-size:10px; color:#a8b8cc; font-family:monospace; }
+  .flow-row .arrow { color:#4fb3ff; padding:0 4px; }
+  .flow-row .src { color:#e8b86a; }
+  .flow-row .dst { color:#7adba0; }
+</style>
+
+<div class="arch">
+
+  <!-- Layer 1: External Triggers -->
+  <div class="layer">
+    <div class="layer-label">① 觸發來源（spawn 多入口，但內部統一）</div>
+    <div class="layer-row">
+      <div class="box accent">
+        <div class="box-title">UI 觸發</div>
+        <div class="box-sub">使用者在側邊欄按「Spawn」</div>
+        <span class="box-tag">Phase 0</span>
+      </div>
+      <div class="box success">
+        <div class="box-title">主 Claude 自主觸發</div>
+        <div class="box-sub">透過 CloudeClaw MCP 工具：spawn_child / report_to_parent</div>
+        <span class="box-tag">Phase 1</span>
+      </div>
+      <div class="box muted">
+        <div class="box-title">外部 webhook</div>
+        <div class="box-sub">Slack / Asana → 隧道 → /api/spawn</div>
+        <span class="box-tag">Phase 2</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrows">↓ 統一進入 ↓</div>
+
+  <!-- Layer 2: Backend Daemon -->
+  <div class="layer">
+    <div class="layer-label">② 後端 Daemon（Node.js 常駐進程）</div>
+    <div class="layer-row" style="margin-bottom:12px">
+      <div class="box accent" style="flex:0 0 100%">
+        <div class="box-title">SpawnService（單一進入點）</div>
+        <div class="box-sub">所有 spawn 都過這裡，做：cwd 解析、parent 連結、token 驗證、persistence 註冊</div>
+      </div>
+    </div>
+    <div class="layer-row">
+      <div class="box">
+        <div class="box-title">ProcessManager</div>
+        <div class="box-sub">node-pty 包 `claude` CLI 進程。一個 session = 一個 PTY。</div>
+      </div>
+      <div class="box">
+        <div class="box-title">SessionStore</div>
+        <div class="box-sub">記憶體內樹狀結構（projects → sessions）。狀態變化發 event。</div>
+      </div>
+      <div class="box">
+        <div class="box-title">DiskLogger</div>
+        <div class="box-sub">PTY 輸出寫到 ~/.cloudeclaw/sessions/&lt;id&gt;/stream.log，可清。</div>
+      </div>
+      <div class="box">
+        <div class="box-title">MCP Server</div>
+        <div class="box-sub">提供工具給跑中 Claude：spawn_child / report_to_parent / list_siblings</div>
+        <span class="box-tag">Phase 1+</span>
+      </div>
+    </div>
+    <div class="layer-row" style="margin-top:12px">
+      <div class="box" style="flex:0 0 100%">
+        <div class="box-title">HTTP + WebSocket Server (Express + ws)</div>
+        <div class="box-sub">REST：/api/spawn、/api/sessions、/api/storage … 全部前置 token middleware｜WS：terminal I/O 雙向 stream + 樹狀 event broadcast</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrows">↑↓ WebSocket（terminal stream + tree events）↑↓</div>
+
+  <!-- Layer 3: Frontend -->
+  <div class="layer">
+    <div class="layer-label">③ 前端 UI（React + xterm.js，瀏覽器跑）</div>
+    <div class="layer-row">
+      <div class="box">
+        <div class="box-title">SidebarTree</div>
+        <div class="box-sub">多專案折疊群組（+/-）+ 富狀態指示</div>
+      </div>
+      <div class="box">
+        <div class="box-title">PaneGrid</div>
+        <div class="box-sub">釘選的 session 自動 grid 平鋪 / 可調整</div>
+      </div>
+      <div class="box">
+        <div class="box-title">TerminalView (xterm.js)</div>
+        <div class="box-sub">每個 pane 一個，雙向綁 WS</div>
+      </div>
+      <div class="box">
+        <div class="box-title">StorageManager</div>
+        <div class="box-sub">瀏覽 session log / 刪除舊資料</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<h3 style="margin-top:24px">三條主要資料流</h3>
+<div class="flow">
+  <div class="flow-row"><span class="src">使用者按 Spawn</span><span class="arrow">→</span> POST /api/spawn <span class="arrow">→</span> SpawnService <span class="arrow">→</span> ProcessManager 起 PTY <span class="arrow">→</span> SessionStore 記錄 <span class="arrow">→</span> WS 廣播 tree update <span class="arrow">→</span> <span class="dst">UI 側邊樹新節點</span></div>
+  <div class="flow-row"><span class="src">PTY 標準輸出</span><span class="arrow">→</span> ProcessManager 接收 <span class="arrow">→</span> DiskLogger 寫檔 + WS 推送 <span class="arrow">→</span> <span class="dst">xterm.js 渲染</span></div>
+  <div class="flow-row"><span class="src">主 Claude 呼叫工具</span><span class="arrow">→</span> MCP Server <span class="arrow">→</span> SpawnService <span class="arrow">→</span> （與 UI 路徑相同）<span class="arrow">→</span> <span class="dst">新子節點出現</span></div>
+</div>
+
+<p class="subtitle" style="margin-top:24px">看完這張圖，回 terminal 告訴我「OK 進下一節」或「這裡我想調整」</p>

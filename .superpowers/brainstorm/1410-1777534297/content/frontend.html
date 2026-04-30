@@ -1,0 +1,163 @@
+<h2>設計 Section 5：前端元件與狀態管理</h2>
+<p class="subtitle">React 結構、Zustand stores、xterm.js 整合、PaneGrid 行為</p>
+
+<style>
+  .col2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px; }
+  .col1 { margin-bottom:18px; }
+  .panel { background:#0a0c10; border:1px solid #2a2f38; border-radius:6px; padding:14px; }
+  .panel-title { font-size:12px; color:#4fb3ff; font-weight:600; margin-bottom:10px; padding-bottom:6px; border-bottom:1px solid #2a2f38; }
+
+  .tree { font-family:monospace; font-size:10px; color:#a8b8cc; line-height:1.7; }
+  .tree .comp { color:#7adba0; }
+  .tree .leaf { color:#c8d3e0; }
+  .tree .note { color:#5a6878; }
+  .tree .accent { color:#4fb3ff; }
+
+  .store-row { background:#1a1d23; border:1px solid #3a4150; border-radius:4px; padding:8px 10px; margin-bottom:6px; }
+  .store-name { font-family:monospace; font-size:11px; color:#4fb3ff; font-weight:600; }
+  .store-purpose { font-size:10px; color:#a8b8cc; margin-top:3px; line-height:1.5; }
+  .store-fed { font-size:9px; color:#7a8898; margin-top:3px; font-family:monospace; }
+
+  .layout-grid { background:#1a1d23; border:1px solid #2a2f38; border-radius:4px; padding:6px; height:90px; }
+  .lg-cell { background:#0f1115; border:1px solid #2a2f38; border-radius:2px; height:100%; display:flex; align-items:center; justify-content:center; color:#5a6878; font-size:10px; }
+  .layout-label { font-size:9px; color:#7a8898; text-align:center; margin-top:4px; font-family:monospace; }
+
+  .key-table { width:100%; border-collapse:collapse; font-size:10px; }
+  .key-table td { padding:4px 8px; border-bottom:1px solid #2a2f38; }
+  .key-table .keys { font-family:monospace; color:#e8b86a; min-width:120px; }
+  .key-table .desc { color:#a8b8cc; }
+  .key-table .phase { font-size:8px; color:#7a8898; }
+
+  .stack-pill { background:#1a1d23; border:1px solid #3a4150; border-radius:14px; padding:3px 10px; font-size:10px; color:#c8d3e0; font-family:monospace; display:inline-block; margin:2px; }
+</style>
+
+<h3>技術棧（Phase 0 凍結）</h3>
+<div class="panel" style="margin-bottom:18px">
+  <span class="stack-pill">React 18</span>
+  <span class="stack-pill">Vite（開發 + build）</span>
+  <span class="stack-pill">TypeScript</span>
+  <span class="stack-pill">Zustand（狀態）</span>
+  <span class="stack-pill">xterm.js + addons (fit / web-links)</span>
+  <span class="stack-pill">Tailwind CSS（樣式）</span>
+  <span class="stack-pill">native WebSocket（不用 socket.io）</span>
+  <span class="stack-pill">react-arborist 或自寫遞迴（樹元件）</span>
+  <div style="font-size:10px;color:#7a8898;margin-top:10px;line-height:1.6">
+    刻意不選 Redux / MobX：Zustand 對這個規模剛好。<br>
+    刻意不選 socket.io：增加 protocol 包裝、增加 server 端複雜度，原生 WS 已夠用。<br>
+    React Router 暫不上：v1 是單頁、無路由需求；deep-link 留 Phase 1+。
+  </div>
+</div>
+
+<h3>元件樹</h3>
+<div class="col1">
+  <div class="panel">
+    <div class="tree">
+&lt;<span class="comp">App</span>&gt;<br>
+&nbsp;&nbsp;&lt;<span class="comp">ConnectionGate</span>&gt; <span class="note">// 處理 token、WS 重連、loading 狀態</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">Layout</span>&gt;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">Sidebar</span>&gt;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">SidebarHeader</span>&gt; <span class="note">// 連線狀態、+ 新專案按鈕</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">ProjectGroup</span>&gt; <span class="note">// 每個專案一個，+/- 折疊</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">SessionNode</span> <span class="accent">recursive</span>&gt; <span class="note">// 樹狀，含子節點</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">StatusDot</span>&gt; &nbsp;<span class="note">// 彩點 + 動畫（變體 1）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">NameAndTask</span>&gt;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">ActivitySparkline</span>&gt; <span class="note">// 最近 60s 活動量（變體 1）</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">RowActions</span>&gt; <span class="note">// pin / spawn / kill 圖示</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">SidebarFooter</span>&gt; <span class="note">// ⚙ Settings 齒輪、💾 Storage</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">MainArea</span>&gt;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">PaneGrid</span>&gt; <span class="note">// 釘選的 sessions 自動排版</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">Pane</span>&gt; <span class="note">// 每個釘選 session 一個</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">PaneHeader</span>&gt; <span class="note">// 名稱、狀態、close、kill</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">TerminalView</span>&gt; <span class="note">// xterm.js 包裝</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">PaneFooter</span>&gt; <span class="note">// 最後活動時間、cwd</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">EmptyState</span>&gt; <span class="note">// 沒釘選任何 session 時的引導畫面</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="comp">Modals</span>&gt;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">SpawnModal</span>&gt; <span class="note">// task / cwd / reportMode 表單</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">SettingsModal</span>&gt; <span class="note">// backlog / cleanup / compression</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">StorageManagerModal</span>&gt; <span class="note">// 瀏覽 / 刪除 sessions</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span class="leaf">KillCascadeConfirm</span>&gt; <span class="note">// 級聯刪除確認</span>
+    </div>
+  </div>
+</div>
+
+<h3>Zustand Stores（5 個）</h3>
+<div class="col1">
+  <div class="panel">
+    <div class="store-row">
+      <div class="store-name">sessionStore</div>
+      <div class="store-purpose">所有 session 物件，indexed by id；衍生 getter：getTreeFor(rootId)、getChildren(id)</div>
+      <div class="store-fed">FED BY: ws.session.created / .statusChanged / .terminated / .updated</div>
+    </div>
+    <div class="store-row">
+      <div class="store-name">projectStore</div>
+      <div class="store-purpose">專案清單；操作：addProject、removeProject、reorder</div>
+      <div class="store-fed">FED BY: ws.project.added / .removed</div>
+    </div>
+    <div class="store-row">
+      <div class="store-name">uiStore</div>
+      <div class="store-purpose">純前端狀態：pinnedIds[]、focusedPaneId、sidebar 摺疊狀態、layout 模式（auto-grid / split）</div>
+      <div class="store-fed">FED BY: 使用者互動；持久化到 localStorage</div>
+    </div>
+    <div class="store-row">
+      <div class="store-name">connectionStore</div>
+      <div class="store-purpose">WS 狀態（connecting / connected / reconnecting / failed）、token、最後 ping 時間</div>
+      <div class="store-fed">FED BY: WS 生命週期事件</div>
+    </div>
+    <div class="store-row">
+      <div class="store-name">settingsStore</div>
+      <div class="store-purpose">後端 config 鏡像（backlogBytes、autoCleanup.*、compression.*）；改動後 PATCH 回 backend</div>
+      <div class="store-fed">FED BY: GET /api/settings 載入；UI 修改後 PATCH</div>
+    </div>
+  </div>
+</div>
+
+<h3>PaneGrid 行為（不同釘選數量）</h3>
+<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+  <div>
+    <div class="layout-grid" style="display:flex"><div class="lg-cell" style="flex:1">1 pane</div></div>
+    <div class="layout-label">1 = 全幅</div>
+  </div>
+  <div>
+    <div class="layout-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><div class="lg-cell">A</div><div class="lg-cell">B</div></div>
+    <div class="layout-label">2 = 左右</div>
+  </div>
+  <div>
+    <div class="layout-grid" style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px"><div class="lg-cell">A</div><div class="lg-cell">B</div><div class="lg-cell" style="grid-column:1/-1">C</div></div>
+    <div class="layout-label">3 = 2 + 1</div>
+  </div>
+  <div>
+    <div class="layout-grid" style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px"><div class="lg-cell">A</div><div class="lg-cell">B</div><div class="lg-cell">C</div><div class="lg-cell">D</div></div>
+    <div class="layout-label">4 = 2×2</div>
+  </div>
+  <div>
+    <div class="layout-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:4px"><div class="lg-cell">A</div><div class="lg-cell">B</div><div class="lg-cell">C</div><div class="lg-cell">D</div><div class="lg-cell">E</div><div class="lg-cell">+</div></div>
+    <div class="layout-label">5+ = 滾動</div>
+  </div>
+</div>
+<div style="font-size:10px;color:#7a8898;margin-top:10px;line-height:1.6">
+  Phase 0 用 CSS Grid 自動排版（auto-grid mode）。Phase 2 加「水平 split」「垂直 split」「自由拖拉」三種手動模式（uiStore.layout 字段）。<br>
+  超過 6 個釘選時直接捲動，不縮到看不清楚。
+</div>
+
+<h3>xterm.js 整合要點</h3>
+<div class="panel" style="font-size:11px;color:#a8b8cc;line-height:1.7">
+  • 每個 Pane 一個 <code style="color:#7adba0">Terminal</code> instance；mount 時 <code style="color:#e8b86a">term.open(div)</code> + 訂閱 WS<br>
+  • <code style="color:#7adba0">FitAddon</code> + ResizeObserver：容器 resize 時重新 fit cols/rows，並送 <code style="color:#e8b86a">{type:'resize',cols,rows}</code> 給 backend → backend pty.resize()<br>
+  • <code style="color:#7adba0">WebLinksAddon</code>：自動把輸出中的 URL 變成可點擊（Claude Code 會輸出檔案路徑、URL）<br>
+  • 字型：JetBrains Mono / Cascadia Mono fallback；預設 14px<br>
+  • 訂閱模型：unmount Pane 時送 unsubscribe，背景 session 不再吃流量<br>
+  • <strong>backlog 接收</strong>：收到 <code style="color:#e8b86a">{type:'backlog',chunk}</code> 後一次寫入，再切到 live <code style="color:#e8b86a">{type:'output'}</code>
+</div>
+
+<h3>鍵盤快捷鍵（Phase 0 起）</h3>
+<table class="key-table">
+  <tr><td class="keys">Ctrl/⌘ + K</td><td class="desc">在側邊樹聚焦的 session 下 spawn 新子任務（開 SpawnModal）</td><td class="phase">P0</td></tr>
+  <tr><td class="keys">Ctrl/⌘ + P</td><td class="desc">快速跳轉：fuzzy 搜尋 session 名稱 / task 內容</td><td class="phase">P0</td></tr>
+  <tr><td class="keys">Ctrl/⌘ + Shift + P</td><td class="desc">命令面板（spawn / kill / settings / storage…）</td><td class="phase">P0</td></tr>
+  <tr><td class="keys">Ctrl/⌘ + W</td><td class="desc">取消釘選聚焦的 Pane</td><td class="phase">P0</td></tr>
+  <tr><td class="keys">Ctrl/⌘ + ,</td><td class="desc">開 Settings</td><td class="phase">P0</td></tr>
+  <tr><td class="keys">Ctrl/⌘ + Click 樹節點</td><td class="desc">釘選但不聚焦（保持目前焦點）</td><td class="phase">P0</td></tr>
+  <tr><td class="keys">Ctrl/⌘ + B</td><td class="desc">收合 / 展開側欄</td><td class="phase">P0</td></tr>
+</table>
+
+<p class="subtitle" style="margin-top:24px">看完回 terminal 給結論</p>

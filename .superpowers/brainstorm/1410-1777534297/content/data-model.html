@@ -1,0 +1,119 @@
+<h2>設計 Section 2：資料模型與樹狀語意</h2>
+<p class="subtitle">系統裡有哪些「東西」，它們怎麼關聯</p>
+
+<style>
+  .ent-row { display:flex; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .ent { background:#1a1d23; border:1px solid #3a4150; border-radius:6px; padding:12px; flex:1; min-width:200px; }
+  .ent.accent { border-color:#4fb3ff; }
+  .ent-name { font-size:13px; font-weight:700; color:#4fb3ff; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid #2a2f38; }
+  .ent.accent .ent-name { color:#7adba0; }
+  .field { font-size:10px; color:#a8b8cc; font-family:monospace; line-height:1.7; display:flex; gap:6px; }
+  .field-name { color:#e8b86a; min-width:90px; }
+  .field-type { color:#7a8898; }
+  .note { font-size:10px; color:#7a8898; margin-top:8px; padding:6px 8px; background:#0f1115; border-left:2px solid #4fb3ff; }
+
+  .rel-flow { background:#0a0c10; border:1px solid #2a2f38; border-radius:6px; padding:14px; margin:16px 0; font-size:11px; color:#a8b8cc; line-height:1.8; font-family:monospace; }
+  .rel-flow code { color:#4fb3ff; }
+  .rel-flow .indent { padding-left:16px; }
+
+  .states { display:flex; gap:8px; margin:16px 0; flex-wrap:wrap; align-items:center; }
+  .state { background:#1a1d23; border:1px solid #3a4150; border-radius:14px; padding:4px 12px; font-size:10px; color:#c8d3e0; display:flex; align-items:center; gap:6px; }
+  .state .dot { width:8px; height:8px; border-radius:50%; }
+  .state.starting .dot { background:#7a8898; }
+  .state.idle .dot { background:#7adba0; }
+  .state.working .dot { background:#4fb3ff; box-shadow:0 0 6px #4fb3ff; animation:pulse 1.5s infinite; }
+  .state.exited-ok .dot { background:#a8b8cc; }
+  .state.exited-err .dot { background:#e85a5a; }
+  .state.killed .dot { background:#e8b86a; }
+  .arrow { color:#3a4150; font-size:14px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  .disk { background:#0a0c10; border:1px solid #2a2f38; border-radius:4px; padding:12px; font-family:monospace; font-size:10px; color:#a8b8cc; line-height:1.7; }
+  .disk .path { color:#4fb3ff; }
+  .disk .comment { color:#5a6878; }
+</style>
+
+<h3>三個核心實體</h3>
+<div class="ent-row">
+  <div class="ent">
+    <div class="ent-name">Project</div>
+    <div class="field"><span class="field-name">id</span><span class="field-type">uuid</span></div>
+    <div class="field"><span class="field-name">name</span><span class="field-type">string</span></div>
+    <div class="field"><span class="field-name">cwd</span><span class="field-type">absolute path</span></div>
+    <div class="field"><span class="field-name">addedAt</span><span class="field-type">timestamp</span></div>
+    <div class="field"><span class="field-name">lastUsedAt</span><span class="field-type">timestamp</span></div>
+    <div class="note">一個 Project = 一個註冊的 cwd（repo / 資料夾）。在側欄是頂層折疊群組。</div>
+  </div>
+  <div class="ent accent">
+    <div class="ent-name">Session</div>
+    <div class="field"><span class="field-name">id</span><span class="field-type">uuid</span></div>
+    <div class="field"><span class="field-name">parentId</span><span class="field-type">uuid | null</span></div>
+    <div class="field"><span class="field-name">projectId</span><span class="field-type">uuid</span></div>
+    <div class="field"><span class="field-name">cwd</span><span class="field-type">absolute path</span></div>
+    <div class="field"><span class="field-name">name</span><span class="field-type">string (auto/user)</span></div>
+    <div class="field"><span class="field-name">task</span><span class="field-type">string (spawn prompt)</span></div>
+    <div class="field"><span class="field-name">status</span><span class="field-type">enum (見下)</span></div>
+    <div class="field"><span class="field-name">pid</span><span class="field-type">number | null</span></div>
+    <div class="field"><span class="field-name">spawnSource</span><span class="field-type">'ui' | 'mcp' | 'webhook'</span></div>
+    <div class="field"><span class="field-name">reportMode</span><span class="field-type">'auto' | 'manual'</span></div>
+    <div class="field"><span class="field-name">createdAt</span><span class="field-type">timestamp</span></div>
+    <div class="field"><span class="field-name">terminatedAt</span><span class="field-type">timestamp | null</span></div>
+    <div class="note">一個 Session = 一個跑中的 Claude Code 進程。`parentId = null` 即為樹根。</div>
+  </div>
+  <div class="ent">
+    <div class="ent-name">PinnedView (UI 狀態)</div>
+    <div class="field"><span class="field-name">sessionIds</span><span class="field-type">uuid[]</span></div>
+    <div class="field"><span class="field-name">layout</span><span class="field-type">'auto-grid' | 'horizontal' | 'vertical'</span></div>
+    <div class="field"><span class="field-name">focusedId</span><span class="field-type">uuid | null</span></div>
+    <div class="note">純前端狀態，記錄目前在 PaneGrid 顯示哪幾個 session。重啟 UI 仍可保留。</div>
+  </div>
+</div>
+
+<h3>「樹」是衍生概念，不是實體</h3>
+<div class="rel-flow">
+  Workspace（單例，整個 CloudeClaw 後端）<br>
+  &nbsp;&nbsp;└── Project[]（多個註冊專案）<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── Session[]（屬於這個 project 的所有 session）<br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── 其中 <code>parentId === null</code> 是樹根，其他靠 <code>parentId</code> 連起來<br><br>
+  <span class="indent">→ 一個 Project 可以有多個樹（forest）</span><br>
+  <span class="indent">→ 一個 Session 的「tree」 = 它的 root + 所有後代（query 時動態組）</span><br>
+  <span class="indent">→ 子 session 預設 cwd = 父 session.cwd（可覆寫，<strong>D12</strong>）</span>
+</div>
+
+<h3>Session 狀態機（status 欄位的 5 個值）</h3>
+<div class="states">
+  <span class="state starting"><span class="dot"></span>starting</span>
+  <span class="arrow">→</span>
+  <span class="state idle"><span class="dot"></span>idle</span>
+  <span class="arrow">⇄</span>
+  <span class="state working"><span class="dot"></span>working</span>
+  <span class="arrow">→</span>
+  <span class="state exited-ok"><span class="dot"></span>exited:ok</span>
+</div>
+<div class="states">
+  &nbsp;
+  <span class="state exited-err"><span class="dot"></span>exited:error</span>
+  <span class="state killed"><span class="dot"></span>killed</span>
+  <span style="font-size:10px;color:#7a8898">（任何階段都可進入這兩個終態）</span>
+</div>
+<div class="note" style="margin-top:8px">
+  <strong>working / idle 怎麼判斷</strong>：Claude Code 沒有官方訊號告訴外界「我正在跑工具」vs「我在等下一個 user prompt」。Phase 0 用啟發式：PTY 最近 N 秒有輸出 → working；靜默超過閾值 → idle。Phase 1 後可改用更明確的 hook（例如 stop hook、或攔截 prompt 區塊標記）。
+</div>
+
+<h3>磁碟儲存配置（D14, D15）</h3>
+<div class="disk">
+  <span class="path">~/.cloudeclaw/</span>　&nbsp;<span class="comment"># 全部 daemon 狀態都在這</span><br>
+  ├── config.json　&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># token、port、retention 設定</span><br>
+  ├── projects.json　&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># 註冊的專案清單</span><br>
+  ├── sessions.json　&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment"># 所有 session metadata 的索引（rebuild 用）</span><br>
+  └── <span class="path">sessions/</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="path">&lt;session-id&gt;/</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── meta.json　&nbsp;&nbsp;&nbsp;<span class="comment"># 這個 session 完整 metadata（含 parent 連結）</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── stream.log　&nbsp;<span class="comment"># PTY 原始輸出（可大、可清）</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── events.jsonl　<span class="comment"># 生命週期事件（spawn / status / terminate）</span>
+</div>
+<div class="note" style="margin-top:8px">
+  Phase 0 用 JSON 檔（簡單、易 debug）。Phase 2+ 若 session 量大，可換 SQLite，介面不用變。
+</div>
+
+<p class="subtitle" style="margin-top:24px">看完回 terminal 給結論</p>
