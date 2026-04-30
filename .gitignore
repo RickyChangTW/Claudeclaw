@@ -3,3 +3,13 @@
 
 # Claude Code local project data
 .claude/
+
+# Node / build artifacts
+node_modules/
+dist/
+.cache/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
