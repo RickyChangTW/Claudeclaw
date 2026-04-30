@@ -186,13 +186,147 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 - [x] §15 路徑與檔案位置（2026-04-30 通過）
 - [x] §16 後續步驟（2026-04-30 通過）
 - [x] 全文 spec self-review（2026-04-30 補修：§6.1 MCP 通道措辭、§3 disk box 加 auth.json）
-- [ ] 使用者 final approval ⬅ **下一個（gate）**
-- [ ] 進入 `superpowers:writing-plans` skill
+- [x] 使用者 final approval（2026-04-30，使用者已 git commit 並核准）
+- [x] 進入 `superpowers:writing-plans` skill（2026-04-30 啟動）
 
 ### Phase 2：撰寫實作計劃
-- [ ] 進入 writing-plans skill
-- [ ] 產出 phased implementation plan
-- [ ] 計劃審核
+
+> 切片策略：**單一 plan**（CloudeClaw Phase 0 是 daemon + frontend 高整合系統），內部按執行順序分 7 個 Group，每寫完一節等使用者審。
+>
+> Plan 文件位置：`docs/superpowers/plans/2026-04-30-cloudeclaw-phase0.md`
+
+**Pre-write 決策（2026-04-30 鎖定）**
+
+| # | 議題 | 決議 |
+|---|---|---|
+| PD1 | Monorepo 結構 | **(a) pnpm workspaces** |
+| PD2 | TypeScript strictness | **(a) `strict: true` 全開** |
+| PD3 | Lint/Format | **(b) Biome 一個工具** |
+| PD4 | Plan 章節粒度 | **(a) 每章 1 PR 的量** |
+| PD5 | 第一個 demo milestone | **(b) 最小 end-to-end hello world**（tracer-bullet） |
+
+**A. Pre-write**
+- [x] PD1–PD5 決議（2026-04-30）
+- [x] File Structure 全清單（2026-04-30 通過）
+
+**B. Plan 章節（依執行順序，每章寫完等使用者審）**
+- [x] Plan §0：Header（Goal / Architecture / Tech Stack）+ File Structure（2026-04-30 寫入 plan 文件，等使用者審）
+- [x] Plan §1：Group 1 — Project skeleton（2026-04-30 寫入，等使用者審）
+- [x] Plan §2：Group 2 — Shared contracts（2026-04-30 寫入，等使用者審）
+- [x] Plan §3a：Group 3 第一半 — Daemon tracer-bullet（2026-04-30 寫入，等使用者審）
+- [x] Plan §3b：Group 3 第二半 — Daemon production hardening（2026-04-30 寫入，等使用者審）
+- [x] Plan §4：Group 4 — Frontend skeleton（2026-04-30 寫入，等使用者審）
+- [x] Plan §5a：Group 5 第一半 — Sidebar / ProjectGroup / SessionNodeView / TerminalView / PaneGrid（2026-04-30 寫入，等使用者審）
+- [x] Plan §5b：Group 5 第二半 — SpawnModal / SettingsModal / StorageManagerModal / KillCascadeConfirm / 快捷鍵 / wire-up（2026-04-30 寫入，等使用者審）
+- [x] Plan §6：Group 6 — Wiring + hello world（2026-04-30 寫入，等使用者審）
+- [x] Plan §7：Group 7 — Quality gates（2026-04-30 寫入，等使用者審）
+
+**C. Post-write（每 batch 跑 spec coverage / placeholder / type consistency 三項掃描；每 batch 完成後在子項寫詳細註記，session 重啟可從未勾選 batch 接續）**
+
+- [x] **Self-review batch 1：§1 + §2**（2026-04-30 通過，**無修正**）
+  - **Spec coverage**：§3 高層架構 / §4.1 lightweight agent types / §5.1 SessionNode / §5.3 Project / §7.4 Settings + DEFAULT_SETTINGS / §3 WS event surface / §6.4 Inbound REST contracts / §8.1 前端技術棧 / §15 路徑與檔案位置 全覆蓋。§9 / §11 / §12 此階段刻意不覆蓋（在 §3+ 後續 group），符合切片設計。
+  - **Placeholder scan**：全文 grep `TBD|TODO|未填|fill in|implement later` → 0 命中。Forward reference（如 §1.5「daemon port 8787 placeholder finalised in Group 3」、§1.6「webServer in Group 6」、§1.3「Real types in Group 2」）皆能對應到後續 group，合法。
+  - **Type consistency**：`greet()`、`AgentType` 字面 union、`SpawnOptions`（含後加的 `sessionId?`）、`SettingsSchema`/`Settings`/`DEFAULT_SETTINGS`、`ServerEvent` kinds（`session.created`/`statusChanged`/`stream.data`/`tree.snapshot` 等）、`CreateSessionRequestSchema` 等 zod schemas — 跨所有後續 group 一致。
+- [x] **Self-review batch 2：§3a + §3b**（2026-04-30 跑完掃描 + inline 全部修完）
+
+  - **Spec coverage 結果**：
+    - ✅ §3 元件責任、§4.2 ClaudeAgentAdapter、§4.3 隔離原則（落到 §7.1）、§6.1 path A/B、§6.2 lifecycle 狀態機（含 idle）、§6.3 cascade kill、§6.4 inbound 抽象、§7.1–7.6 串流/格式/重連/Settings/Cleanup/Compression、§9 TokenAuth、§15 路徑（除 1 項小差異）— 全覆蓋。
+    - ❌ **Gap A：§11「磁碟滿」處理未實作**。spec 要求 (1) 暫停寫盤 (2) 觸發 emergency cleanup (3) 仍失敗則僅警告。`DiskWriter.appendStdout/Stderr` 沒 try/catch；`CleanupSweeper` 沒 emergency 觸發 hook。
+    - ❌ **Gap B：Settings REST routes 完全沒被加入 plan**。`§3b.2` 只建 SettingsService 類別、`§3b.11` 只加 project routes、`§3b.12` 只加 storage routes。**`GET /api/settings`、`PATCH /api/settings` 兩個端點沒任何 task 加入 RestRouter**，但 §4.1 `RestClient.getSettings` / `patchSettings` 與 §5b.2 `SettingsModal` 都假設它們存在。
+    - 🟡 Note Q：spec §15 寫 `packages/daemon/src/mcp/server.ts`；plan §0 file structure 與 §3b.5 都用 `packages/daemon/src/inbound/MCPServer.ts`。可接受偏移（plan 把 MCPServer 視為 InboundAPI 子元件），但 plan 沒明確說明這個刻意改動。
+
+  - **Placeholder scan 結果**（skill 嚴禁「描述要做什麼但不給 code」）：
+    - ❌ **§3b.1 Step 2** rewrite WSGateway test：bullet 描述、無實際 code。
+    - ❌ **§3b.5 Step 5** mount MCP in HttpServer：只一行片段。
+    - ❌ **§3b.5 Step 6** update ClaudeAdapter for mcpEndpoint：描述為主、code 片段不完整。
+    - ❌ **§3b.7 Step 4** Spawner ↔ LifecycleMgr 整合：只描述「accept optional lifecycle and call nudge/observe/forget」、無 code。
+    - ❌ **§3b.8 Step 4** WSGateway subscribe.stream filter + last_seq 重播：bullet 描述、無 code。
+    - ❌ **§3b.8 Step 5** Spawner.getBacklog：一行描述。
+    - ❌ **§3b.11 Step 3** project routes in RestRouter：bullet 描述、無 code。
+    - ❌ **§3b.12 Step 1** storage routes test：comment-only 假 test。
+    - ❌ **§3b.12 Step 2** storage routes：bullet 描述、無 code。
+    - ❌ **§3b.13 Step 1 結尾** 自承 “(Spawner + WSGateway + HttpServer constructors must be updated to accept the new dependencies introduced across 3b.2–3b.12)” —— 等同直接坦承 constructor 演進在前面 task 沒寫。
+
+  - **Type / wiring consistency 結果**：
+    - ✅ `AgentAdapter` 介面、`AgentProcess`、`AgentStream`、`CompletionSignal` 在 FakeAdapter / ClaudeAdapter 都對得上。`Spawner.spawn` 所有 caller（test / REST / MCP / contract test）參數齊全。`Replay.since(sessionId, seq, backlog)` 簽名一致。`SettingsService.load/current/patch/on('changed')` 與 `§3b.13` index.ts 一致。`TreePersistence` 訂閱 `created/updated/deleted` 與 `SessionTree` 事件名一致。`MCPServer.invokeSpawnTool` 測試 seam 與真 handler 都收斂在 `Spawner.spawn`。
+    - ❌ **HttpServerOpts 演進不完整**：§3a.9 起 baseline `{ token, host, port, spawner, tree, startedAt }` → §3b 期間應該長出 `lifecycle`、`projects`、`settings`、`sessionsDir`、`mcp`，但只 §3b.5 mcp / §3b.6 lifecycle 有口頭交代；`projects`、`settings`、`sessionsDir` 都到 §3b.13 final wire-up 才出現。
+    - ❌ **SpawnerOpts 演進不完整**：§3b.13 final wire-up 出現 `settings`、`backlogs` 兩個新 dep，但 §3b.7 / §3b.8 沒明寫 SpawnerOpts 結構修改。
+    - ❌ **`Spawner.attachLifecycle(lifecycle)` 方法 §3b.7 沒介紹**，§3b.13 直接 call。
+    - ❌ **RestDeps 演進不完整**：§3b.6 提到加 `lifecycle`，§3b.11/§3b.12 隱含加 `projects`、`sessionsDir`，但都用 bullet 描述帶過。
+
+  - **嚴重度評估**：Gap A、Gap B 是真實覆蓋缺口（spec 必須項缺實作）；placeholder 與 wiring 演進屬於 skill 違規但可由「補一個 fix-up task」一次性處理；Note Q 屬可接受偏移、加註即可。
+
+  - **修正紀錄（2026-04-30 已 inline 全部修完）**：
+    - **Gap B**：§3b.2 加 Step 5（RestRouter `/api/settings` GET/PATCH + `RestDeps.settings`）、Step 6（routes 整合測試）、Step 7-8（run + commit）。
+    - **Gap A**：§3b.9 加 Step 5–6（DiskWriter `paused` 旗標 + ENOSPC try/catch + `on('paused'/'resumed')`）、Step 7–8（CleanupSweeper.emergencyCleanup + 測試）、Step 9（§3b.13 wire-up 規範：disk.on('paused') → sweeper.emergencyCleanup → disk.resume）、Step 10–11（run + commit）。
+    - **§3b.1 Step 2** 改寫：實際 WSGateway test code（用 HttpServer.getServer() 共享 port）。
+    - **§3b.5 Step 5** 改寫：HttpServer.attach(mcp) 完整 code + HttpServerOpts cumulative 介面。
+    - **§3b.5 Step 6** 改寫：`SpawnOptions.sessionId?` 在 shared 加；Spawner.spawn 在 UUID 後 `{ ...opts, sessionId: id }` 傳給 adapter；ClaudeAdapter 把 `<session>` placeholder 替換成 sessionId。
+    - **§3b.6 Step 5** 改寫：DELETE handler 改用 `lifecycle.killCascade`；HttpServerOpts/RestDeps 加 lifecycle；Spawner 加 `has(id)` helper。
+    - **§3b.7 Step 4** 改寫：Spawner 加 `attachLifecycle(lifecycle)` 方法 + `lifecycle?.observe/nudge/forget` 完整接點。
+    - **§3b.8 Step 4** 改寫：WSGateway 完整 subscribe.stream filter + last_seq 重播 code。
+    - **§3b.8 Step 5** 改寫：SpawnerOpts 加 `settings`/`backlogs`；Spawner.spawn 內部建 Backlog 並寫進共享 Map；註明 Phase 0 不在 exit 時刪 backlog（給晚到的 reconnect 用）。
+    - **§3b.11 Step 3** 改寫：完整 project routes（GET/POST/PATCH/DELETE）+ RestDeps cumulative。
+    - **§3b.12 Step 1** 改寫：完整 storage routes test code（含 list + delete-terminated）。
+    - **§3b.12 Step 2** 改寫：完整 storage routes code + active-session 409 守門。
+    - **§3b.13 Step 1** 把自承註解移除，改成「已在前面 task 文件化的 cumulative」+ 三條 wire-up 待辦（settings.updated 廣播、project events 廣播、disk pause 處理）。
+    - **Note Q**：plan §0 file structure 後加「Notable deviations from spec §15」段落，列出 MCP / LifecycleMgr / ProjectStore 的路徑差異原因。
+
+  - **修正後狀態**：所有 placeholder 已用實際 code 取代；HttpServerOpts / SpawnerOpts / RestDeps 在每個引入新 dep 的 task 都明確列出 cumulative 形態；§11 disk-full、Settings REST 端點皆有實作；plan 與 spec §15 的差異已標註為 deliberate。**Batch 2 通過**。
+- [x] **Self-review batch 3：§4 + §5a + §5b**（2026-04-30 跑完掃描 + inline 修補）
+  - **Spec coverage 結果**：
+    - ✅ §8.1 技術棧（zustand/xterm 在 §4.1 補裝）/ §8.2 元件樹 / §8.3 5 stores（connection/session/project/ui/settings 都建好且 applyEvent 對 ServerEvent kinds）/ §8.4 PaneGrid（1/2/3/4/5+ 含 `data-layout`）/ §8.5 xterm（FitAddon、WebLinksAddon、ResizeObserver、JetBrains Mono 14px）/ §8.6 7 快捷鍵（⌘K/P/⇧P/W/,/B 在 useShortcuts；⌘+click 在 SessionNodeView）/ §9.2 token UI（ConnectionGate 用 `/api/health` 驗）/ §11 (PTY crashed banner / token failed UI / disconnect banner — 後者入 §6)。
+    - ❌→✅ **Gap：§10.1 #20 「SettingsModal（agent 區塊預留）」**：原 §5b.2 SettingsModal 只 backlog/autoCleanup/compression 三段，沒「Agents」區塊。**已補**一個 reserved Agents fieldset（含註解 Phase 0.5 會填內容）。
+  - **Placeholder scan 結果**：
+    - ✅ useTerminal `NOOP_SUBSCRIBE` 預設值 — §6.2 已記載要拿掉換成 wsClient context，forward reference 合法。
+    - ❌→✅ **§5b.1 Step 1**「Add corresponding setter implementations」沒給 setter code。**已補**：完整改寫 uiStore.ts，明列 showModal/closeModal 與 reset 的實作，並把 §4.4 的舊版整個替代。
+    - ❌→✅ **§5b.6 Step 1**「Update Sidebar.tsx to accept optional onSettings/onStorage props and forward to Footer」一行描述、無 code。**已補**：Sidebar 完整 props interface + forwarding code。
+  - **Type / wiring consistency 結果**：
+    - ✅ `useShortcuts` modal kinds（spawn/settings/session-picker/command-palette）⊆ `uiStore.ModalKind` union（含 storage/kill-cascade）— 一致。
+    - ✅ store `applyEvent` 對 ServerEvent kinds 完整覆蓋（session/project/settings/toast/pong/stream.data）。
+    - ✅ Modal `client: Pick<RestClient, …>` 列出的所有 method（createSession / patchSettings / listStorage / deleteStorageSession / deleteSession / patchProject / createProject）皆存在於 §4.1 RestClient。
+    - ✅ `SessionNodeView.onSelect(id, { withMeta })` 與 §5a.3 caller、`Pane.onUnpin` 與 `uiStore.unpinSession` 介面一致。
+    - ❌→✅ **§5a.2 Step 3 bug**：原本 `Object.values(useSessionStore.getState().nodes).filter(...)` 寫在 `.map()` 內 — 不會訂閱 sessionStore，session 新增不會反應在 child count。**已修**：把 `useSessionStore((s) => s.nodes)` 拉到 Sidebar 頂層 hook subscribe。
+    - ❌→✅ **§5b.6 Step 1 selector 浪費**：原本 `useUIStore((s) => () => s.showModal('storage'))` 每次 render 產生新 fn ref。**已修**：改用 `const showModal = useUIStore((s) => s.showModal)` 取穩定 fn ref，inline `() => showModal('settings')`。
+    - ❌→✅ **`agentLabel` 簽名只收 AgentType**，但 §5b.4 caller 用 `as never` cast 繞過。**已修**：`agentLabel(type: AgentType | string)`，並把 §5b.4 的 `as never` 拿掉。
+
+  - **修正後狀態**：spec §10.1 #20 reserved Agents 區塊已補；2 處 placeholder violations 改成完整 code；2 個 runtime bug（zustand 訂閱遺漏 / selector 浪費）修好；agentLabel 簽名清掉 hack。**Batch 3 通過**。
+- [x] **Self-review batch 4：§6 + §7**（2026-04-30 跑完掃描 + inline 修補）
+  - **Spec coverage 結果**：
+    - ✅ §7.3 last_seq replay：§6.2 wsClient.subscribeStream 帶 lastSeq；後端 §3b.8 重播；前端 §6.1 reconnect 後自動 re-subscribe — 端到端串好。
+    - ✅ §11 失效模式 UI 對應：WS 斷線（§6.1 ConnectionStatusBanner）/ PTY 崩潰（§5a.4 紅色 banner）/ Daemon 崩潰（同 WS 斷線 + reconnect attempt 計數）/ 磁碟滿（§3b.9 server 廣播 toast → §4.6 Toast）/ Token 失敗（§4.5 ConnectionGate）/ Spawn 失敗（§5b.1 SpawnModal 內嵌錯誤）— 全部六種模式都有對應 UI。
+    - ✅ §12 測試策略 4 層全到位：Unit（散落各 task）/ Unit 介面契約（§7.1）/ Integration（§7.2 三條）/ E2E（§6.6 happy + §7.3 error）/ Manual（§7.4 checklist）。
+    - ✅ §10.1 #8「Spawn pipeline 雙路徑」：UI 路徑 §3a.9 + MCP 路徑 §3b.5 + 整合測試 §7.2 + E2E §6.6 都覆蓋。
+    - ✅ §13 Phase 路線圖：plan §0 Roadmap 表反映。
+
+  - **Placeholder scan 結果**：
+    - ✅ `CLOUDECLAW_USE_FAKE_AGENT=1`：§6.6 daemon index.ts switch / Playwright config / §7.2 integration 一致。
+    - ❌→✅ **§6.1 Step 1**「Add to WSClientOpts ... Add internal state ... Update connect() ...」全是 bullet 描述。**已補**：完整 WSClient class（含 reconnect / heartbeat / subscribeStream / onPhase 2-arg / 'reconnecting' phase）一次貼到 Step 1。
+    - ❌→✅ **§6.1 Step 3**「Apply the changes outlined in Step 1」placeholder。**已修**：改成「Code already in Step 1; skip if tests pass」（Step 1 已含完整 code）。
+    - ❌→✅ **§6.1 Step 7** App.tsx onPhase 接 (phase, attempt)：原本只一行描述。**已補**：完整 `onPhase((phase, attempt) => { setPhase + setAttempt })` code + cleanup。
+    - ❌→✅ **§6.2 Step 1** subscribeStream 是 stub with comments。**已修**：說明 §6.1 已實作，Step 1 變成 cross-reference。
+    - ❌→✅ **§6.2 Step 2** WSClientContext「描述」。**已補**：完整 `wsClientContext.ts`（createContext + WSClientProvider + useWSClient）。
+    - ❌→✅ **§6.2 Step 3** TerminalView/Pane/useTerminal 更新「描述」。**已補**：完整 App.tsx (含 useState wsClient + Provider gating) + useTerminal.ts (drop subscribeStream 參數，改 useWSClient context) + TerminalView.tsx + Pane/PaneGrid 拿掉 subscribeStream prop forwarding 的 code。
+    - ❌→✅ **§6.2 Step 5** test mock 更新「描述」。**已補**：完整 vi.mock useTerminal 範本 + 移除 subscribeStream prop 的指引。
+    - ❌→✅ **§6.6 Step 2** Playwright `webServer` 只 daemon 一條 + comment「a second webServer for the web UI ... if not, run them concurrently」。**已修**：補上 web webServer entry（Playwright ≥1.32 array 形式），並保留低版本 fallback 註解。
+    - ❌→✅ **§7.6 Step 1**「Apply analogous coverage blocks to web / shared」描述。**已補**：分別給 web (jsdom, threshold 70 — 因 xterm/DOM 重元件靠 manual+E2E)、shared (threshold 90 — 純 types + zod 易覆蓋) 兩份完整 vitest config。
+
+  - **Type / wiring consistency 結果**：
+    - ✅ `WSClient.subscribeStream(sessionId, onData, lastSeq?)` 簽名 — 統一在 §6.1 step 1 的全 class code 內定義；§6.2 useTerminal 使用 2-arg 形式（lastSeq optional 兼容）。
+    - ❌→✅ **`WSClient.onPhase` 從 1 → 2 參數**：§4.2 簽名 `(phase) => void`，§6.1 改 `(phase, attempt) => void`。**已修**：§6.1 Step 1 完整 class 直接定義 2-arg；§4.2 既有測試不直接測試 onPhase，無 break。
+    - ❌→✅ **`ConnectionPhase` 加 'reconnecting'**：§4.2 union 只 5 值，§6.1 ConnectionStatusBanner 用 `'reconnecting'`。**已修**：§6.1 Step 1 完整 class 重新定義 6 值 union（含 `'reconnecting'`），supersede §4.2 舊定義。
+    - ✅ `ConnectionStatusBanner` 用 phase 值 ⊆ 完整 ConnectionPhase。
+    - ✅ E2E selectors vs 元件實際渲染：對齊（getByLabel/token、getByRole/connect、getByTestId/node-row、getByText/fake line 0、getByRole/dialog spawn session、getByRole/button kill <id> 與 kill confirmation 都對得上 §4.5 / §5a / §5b 元件 ARIA + data-testid）。
+    - ✅ `RestClient` 公開 method：createSession / deleteSession / patchSettings / getSettings / listStorage / deleteStorageSession / createProject / patchProject — Modal `Pick<RestClient, …>` 引用全部存在。
+    - ❌→✅ **§4.5 ConnectionGate bug**：401 後本地 `draft` state 沒清，會讓 §7.3 E2E `toHaveValue('')` 失敗。**已修**：catch 內加 `setDraft('')`。
+
+  - **修正後狀態**：8 處 placeholder 全改成完整 code；2 個 type 不一致（onPhase 簽名變更 / 'reconnecting' phase 缺）由 §6.1 Step 1 整段重寫一次解決；ConnectionGate draft bug 修好；Playwright multi-server config 補完；coverage config 三 package 都有獨立 thresholds。**Batch 4 通過**。
+
+---
+
+**全部 4 個 batch 自審通過**（2026-04-30）。Plan 文件已修補成執行就緒狀態。
+- [ ] 使用者 final approval
+- [ ] 選擇執行模式（subagent-driven / inline）
 
 ### Phase 3：實作（細節待計劃確認後展開）
 - [ ] _尚未展開_

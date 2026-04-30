@@ -153,11 +153,17 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-04-30，Spec §1–§16 全部驗收完成 + 全文 self-review 完成
+**最後更新**：2026-04-30，Phase 2 plan 自審 4 batch 全通過
 
-**所在位置**：Phase 1（撰寫 spec），spec 已修訂為 v1（含 audit fix）：`docs/superpowers/specs/2026-04-30-cloudeclaw-design.md`，等使用者 final approval
+**所在位置**：Phase 2 post-write self-review 完成。Plan 文件 `docs/superpowers/plans/2026-04-30-cloudeclaw-phase0.md` 已修補到執行就緒狀態：
+- batch 1（§1+§2）✅ 通過，無修正
+- batch 2（§3a+§3b）✅ 通過，inline 補了 Gap A（disk-full）/ Gap B（settings routes）/ 9 處 placeholder / wiring 演進
+- batch 3（§4+§5a+§5b）✅ 通過，補了 reserved Agents 區塊 / 2 處 placeholder / 2 個 runtime bug / agentLabel 簽名
+- batch 4（§6+§7）✅ 通過，補了 8 處 placeholder（含 WSClient 全 class 重寫）/ ConnectionGate draft bug / Playwright multi-server / 3 份 coverage config
 
-**下一步**：使用者 final approval → 進 `superpowers:writing-plans` skill 寫實作計劃（Phase 2）
+**下一步**：使用者最終看一輪 plan（如要） → final approval → 選 subagent-driven / inline 執行模式 → 進實作。
+
+**新增 feedback memory**：`feedback_persistent_audit_notes.md` —— 多步審閱要把註記寫進 PROGRESS.md，不只 chat。
 
 **新增決策**：D23（多 agent + 跨類型 spawn）、D24（β 路線 Phase 0 Claude-only + AgentAdapter day-one）
 
