@@ -897,14 +897,14 @@ git commit -m "chore: add root pnpm dev to run daemon + web concurrently"
 - Create: `packages/shared/src/types/project.ts`
 - Modify: `packages/shared/src/index.ts`
 
-- [ ] **Step 1: Install zod**
+- [x] **Step 1: Install zod** (2026-05-01; resolved to `zod@^4.4.1` — note v4 not v3)
 
 ```bash
 pnpm --filter @cloudeclaw/shared add zod
 ```
 Expected: `zod` added under `dependencies` in `packages/shared/package.json`.
 
-- [ ] **Step 2: Create `packages/shared/src/types/agent.ts`**
+- [x] **Step 2: Create `packages/shared/src/types/agent.ts`** (2026-05-01)
 
 ```typescript
 export type AgentType = 'claude' | 'gemini';
@@ -931,7 +931,7 @@ export type CompletionSignal =
   | { kind: 'crashed'; exitCode?: number; signal?: string };
 ```
 
-- [ ] **Step 3: Create `packages/shared/src/types/session.ts`**
+- [x] **Step 3: Create `packages/shared/src/types/session.ts`** (2026-05-01; lint fixup `4556ca7` collapsed SessionStatus union to single line per Biome lineWidth=100)
 
 ```typescript
 import type { AgentType, ReportMode, SpawnSource } from './agent.js';
@@ -962,7 +962,7 @@ export interface SessionNode {
 }
 ```
 
-- [ ] **Step 4: Create `packages/shared/src/types/project.ts`**
+- [x] **Step 4: Create `packages/shared/src/types/project.ts`** (2026-05-01)
 
 ```typescript
 export interface Project {
@@ -974,7 +974,7 @@ export interface Project {
 }
 ```
 
-- [ ] **Step 5: Replace `packages/shared/src/index.ts`**
+- [x] **Step 5: Replace `packages/shared/src/index.ts`** (2026-05-01; pre-flight confirmed daemon does not import shared so dropping `greet` was safe)
 
 ```typescript
 export * from './types/agent.js';
@@ -982,14 +982,14 @@ export * from './types/session.js';
 export * from './types/project.js';
 ```
 
-- [ ] **Step 6: Verify type-check passes**
+- [x] **Step 6: Verify type-check passes** (2026-05-01; exit 0)
 
 ```bash
 pnpm --filter @cloudeclaw/shared exec tsc --noEmit
 ```
 Expected: no output, exit 0.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit** (2026-05-01; SHA `09433ee`)
 
 ```bash
 git add packages/shared pnpm-lock.yaml
@@ -1007,13 +1007,13 @@ git commit -m "feat(shared): add agent, session, project types and zod dependenc
 - Create: `packages/shared/src/types/settings.ts`
 - Modify: `packages/shared/src/index.ts`
 
-- [ ] **Step 1: Add vitest devDep to shared**
+- [x] **Step 1: Add vitest devDep to shared** (2026-05-01; resolved to `vitest@^2.1.9`)
 
 ```bash
 pnpm --filter @cloudeclaw/shared add -D vitest
 ```
 
-- [ ] **Step 2: Update `packages/shared/package.json` test script**
+- [x] **Step 2: Update `packages/shared/package.json` test script** (2026-05-01)
 
 Change the `test` field from the placeholder echo to:
 
@@ -1021,17 +1021,17 @@ Change the `test` field from the placeholder echo to:
 "test": "vitest run"
 ```
 
-- [ ] **Step 3: Create `packages/shared/vitest.config.ts`**
+- [x] **Step 3: Create `packages/shared/vitest.config.ts`** (2026-05-01; carry-forward applied — added `pool: 'vmThreads'` per Task 1.4 convention; final form below replaces original plan content)
 
 ```typescript
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  test: { environment: 'node', include: ['src/**/*.test.ts'], pool: 'vmThreads' },
 });
 ```
 
-- [ ] **Step 4: Write the failing test**
+- [x] **Step 4: Write the failing test** (2026-05-01)
 
 `packages/shared/src/types/settings.test.ts`:
 
@@ -1067,14 +1067,14 @@ describe('SettingsSchema', () => {
 });
 ```
 
-- [ ] **Step 5: Run test, expect fail**
+- [x] **Step 5: Run test, expect fail** (2026-05-01; FAIL — module `./settings.js` not found, as expected)
 
 ```bash
 pnpm --filter @cloudeclaw/shared test
 ```
 Expected: FAIL — module `./settings.js` not found.
 
-- [ ] **Step 6: Create `packages/shared/src/types/settings.ts`**
+- [x] **Step 6: Create `packages/shared/src/types/settings.ts`** (2026-05-01)
 
 ```typescript
 import { z } from 'zod';
@@ -1104,7 +1104,7 @@ export const DEFAULT_SETTINGS: Settings = SettingsSchema.parse({
 });
 ```
 
-- [ ] **Step 7: Update `packages/shared/src/index.ts`**
+- [x] **Step 7: Update `packages/shared/src/index.ts`** (2026-05-01)
 
 ```typescript
 export * from './types/agent.js';
@@ -1113,14 +1113,14 @@ export * from './types/project.js';
 export * from './types/settings.js';
 ```
 
-- [ ] **Step 8: Run test, expect pass**
+- [x] **Step 8: Run test, expect pass** (2026-05-01; 3 passed)
 
 ```bash
 pnpm --filter @cloudeclaw/shared test
 ```
 Expected: 3 passed.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit** (2026-05-01; SHA `fb68f89`. Subsequent lint fixup `4556ca7` collapsed `SessionStatus` union and added `**/test-results`/`**/playwright-report`/`**/coverage` to `biome.json` ignore — surfaced when full `pnpm lint` was run during review.)
 
 ```bash
 git add packages/shared pnpm-lock.yaml
@@ -1297,7 +1297,29 @@ export interface CreateSessionResponse {
 export type GetSettingsResponse = Settings;
 
 // PATCH /api/settings  (partial update)
-export const PatchSettingsRequestSchema = SettingsSchema.deepPartial();
+// NOTE: written for zod v4 (resolved by Task 2.1). v4 removed `.deepPartial()`,
+// so we expand each nested object explicitly with `.partial()` then wrap the
+// outer object with `.partial()` too. Verified: parses `{}` and arbitrary
+// partial subtrees successfully.
+export const PatchSettingsRequestSchema = z
+  .object({
+    backlog: z.object({ bytesPerSession: z.number().int().min(1024) }).partial(),
+    autoCleanup: z
+      .object({
+        enabled: z.boolean(),
+        maxAgeDays: z.number().int().min(1),
+        maxTotalSizeMb: z.number().int().min(1),
+        streamLogMaxMb: z.number().int().min(1),
+      })
+      .partial(),
+    compression: z
+      .object({
+        enabled: z.boolean(),
+        gzipAfterMinutes: z.number().int().min(1),
+      })
+      .partial(),
+  })
+  .partial();
 export type PatchSettingsRequest = z.infer<typeof PatchSettingsRequestSchema>;
 
 // GET /api/storage/sessions

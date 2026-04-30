@@ -153,18 +153,24 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-05-01，**Phase 3 執行中：Group 1 完成 7/7（Tasks 1.1–1.7 全 done），準備進入 Group 2**
+**最後更新**：2026-05-01，**Phase 3 執行中：Group 2 batch 1 完成（Tasks 2.1 + 2.2 + lint fixup + plan §2.4 修補），下一步 batch 2 = Tasks 2.3 + 2.4**
 
-**所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行（每 task 派 implementer subagent → spec compliance review → code quality review → 勾稽完成）。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
+**所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行。Group 2 切成三 batch（2.1+2.2 / 2.3+2.4 / 2.5），每 batch 一 trio（implementer + spec compliance + code quality）。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
 
 **重啟後立刻做**（不要跳過）：
 1. 讀本檔（CLAUDE.md）+ `D:/workspace/CloudeClaw/PROGRESS.md`
-2. 摘要給使用者：「Group 1 全部完成（7/7 task：pnpm workspace + TS + Biome + shared/daemon/web/e2e + root `pnpm dev`）。下一步是 Group 2 — Shared contracts，從 Task 2.1（zod + agent/session/project pure types）開始」
+2. 摘要給使用者：「Group 2 batch 1 完成（Tasks 2.1 + 2.2，shared 已有 agent/session/project/Settings types + 3 tests pass + zod v4）。下一步 batch 2：Tasks 2.3（WS event types）+ 2.4（REST contracts + tests，plan §2.4 已修正避開 zod v4 不存在的 `.deepPartial()`）」
 3. 先確認使用者要不要：
-   - (a) 直接接 Task 2.1，或
-   - (b) 先檢視 Group 1 收尾狀態 / commit 歷史
+   - (a) 直接接 batch 2，或
+   - (b) 先檢視 batch 1 收尾狀態 / commit 歷史
 4. 接續執行使用 `superpowers:subagent-driven-development` skill。
-5. **不要重複前 7 個 task**，已 commit。
+5. **不要重複前面已完成的 task**，已 commit。
+
+**Group 2 重要 carry-forward**（每個 batch 2 implementer prompt 必須帶）：
+- **zod 已是 v4（`^4.4.1`）**，不是 v3。`.deepPartial()` 不存在；plan §2.4 line 1300 已改成 nested `.partial()` 寫法
+- `z.record(z.string())`、`z.object()`、`z.number().int().min()`、`z.boolean()`、`z.enum()`、`z.string()`、`z.infer`、`.optional()`、`.nullable()`、`.partial()` 在 v4 都正常
+- vitest `pool: 'vmThreads'` 已套到 shared
+- Biome 設定的 `files.ignore` 加了 `**/test-results`、`**/playwright-report`、`**/coverage`
 
 **Worktree 操作授權**（使用者已給）：
 - 在 `D:\workspace\CloudeClaw\` 全目錄下所有 file / pnpm / git / 背景程序操作預先授權，無需請示

@@ -1,7 +1,7 @@
 # CloudeClaw 專案進度追蹤
 
 > **這個檔案是專案的活文件**：每次完成一個步驟就在這裡打勾，session 中斷時讀這份檔案就能接回。
-> 最後更新：2026-05-01（Group 1 完成 7/7，準備進入 Group 2）
+> 最後更新：2026-05-01（Group 2 batch 1 完成 2/5：Tasks 2.1 + 2.2 + lint fixup + plan §2.4 修補）
 
 ---
 
@@ -338,7 +338,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 6. Session 復原指引（2026-04-30 — Group 1 進行中）
 
-**目前進度（最後更新：2026-04-30，Group 1 完成 6/7，剛 commit checkpoint 準備重啟）：**
+**目前進度（最後更新：2026-05-01，Group 2 batch 1 完成 2/5）：**
 
 | 階段 | 狀態 |
 |---|---|
@@ -347,7 +347,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | Phase 2：撰寫 plan（7 group / 66 task） + 4-batch self-review | ✅ 全通過 + commit |
 | **Phase 3：實作（subagent-driven 模式）** | 🟡 **進行中** |
 |   ├─ Group 1（project skeleton, 7 task） | ✅ 7/7 done |
-|   ├─ Group 2（shared contracts, 5 task） | ⬜ |
+|   ├─ Group 2（shared contracts, 5 task） | 🟡 2/5 done（batch 1 完成；下一個 batch 2 = Tasks 2.3+2.4） |
 |   ├─ Group 3a（daemon tracer-bullet, 11 task） | ⬜ |
 |   ├─ Group 3b（daemon hardening, 13 task） | ⬜ |
 |   ├─ Group 4（frontend skeleton, 7 task） | ⬜ |
@@ -368,6 +368,18 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | 1.5 packages/web | ✅ | `0568ef7` + `db14dbf`（`tsc --noEmit` + `import type { JSX }`） |
 | 1.6 packages/e2e | ✅ | `52b13ca` + `adcda27`（test-results gitignore）+ `3c379dd`（`noEmit: true` + scoped ignore） |
 | 1.7 root `pnpm dev` | ✅ | `e0b457b`（`concurrently@^9.2.1`；daemon ready log 字面相符；web 5173→5174 fallback acceptable） |
+
+### Group 2 進度（依 batch 切片：2.1+2.2 / 2.3+2.4 / 2.5）
+
+| Task | Status | 主要 commits / 註記 |
+|---|---|---|
+| 2.1 zod + agent/session/project types | ✅ | `09433ee`（zod 解析成 v4 `^4.4.1`；daemon 無 import 衝突，舊 `greet` 安全捨棄） |
+| 2.2 Settings zod schema + 3 tests | ✅ | `fb68f89`（vitest `^2.1.9`；`pool: 'vmThreads'` 套用一致；3 tests pass） |
+| **batch 1 後修補** | ✅ | `4556ca7`（lint fixup：SessionStatus 收單行 + Biome 加 e2e/coverage ignore） |
+| **plan §2.4 修補** | ✅ | master `<see next checkpoint commit>`（zod v4 沒 `.deepPartial()`，改 nested `.partial()`，避免 Task 2.4 runtime 炸） |
+| 2.3 WS event types | ⬜ | 下一 batch |
+| 2.4 REST contracts + tests | ⬜ | 下一 batch（plan 已修正 deepPartial） |
+| 2.5 Daemon-side cross-package import smoke | ⬜ | 第 3 batch |
 
 ---
 
