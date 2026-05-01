@@ -2163,7 +2163,7 @@ git commit -m "feat(daemon): seq counter and Backlog ring buffer with tests"
 - Create: `packages/daemon/src/core/SessionTree.ts`
 - Create: `packages/daemon/src/core/SessionTree.test.ts`
 
-- [ ] **Step 1: Write failing test**
+- [x] **Step 1: Write failing test** (2026-05-01)
 
 `packages/daemon/src/core/SessionTree.test.ts`:
 
@@ -2236,9 +2236,9 @@ describe('SessionTree', () => {
 });
 ```
 
-- [ ] **Step 2: Run, expect fail**
+- [x] **Step 2: Run, expect fail** (2026-05-01)
 
-- [ ] **Step 3: Implement `SessionTree.ts`**
+- [x] **Step 3: Implement `SessionTree.ts`** (2026-05-01)
 
 ```typescript
 import { EventEmitter } from 'node:events';
@@ -2329,9 +2329,9 @@ export class SessionTree {
 }
 ```
 
-- [ ] **Step 4: Run, expect pass**
+- [x] **Step 4: Run, expect pass** (2026-05-01; 31 daemon tests pass)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit** (2026-05-01; SHA `072116a` plus pre-task `08bdb5f` removing `@types/uuid`)
 
 ```bash
 git add packages/daemon
@@ -2346,7 +2346,13 @@ git commit -m "feat(daemon): in-memory SessionTree with parent/child indexes and
 - Create: `packages/daemon/src/io/DiskWriter.ts`
 - Create: `packages/daemon/src/io/DiskWriter.test.ts`
 
-- [ ] **Step 1: Write failing test**
+> **B3 amendments folded in (2026-05-01)** — discovered during implementation, kept inline as comments below:
+> - Add `destroy(): Promise<void>` method + private `allStreams: Set<WriteStream>` tracker; needed because Windows holds file handles until `'close'` fires, blocking `rmSync` in test teardown.
+> - `closeSession` upgraded from fire-and-forget `s.stdout.end()` to `await once('close', ...)` pattern; `sessions.delete(sessionId)` moved before the await; `allStreams.delete(stream)` after.
+> - Test `afterEach` becomes `async` and calls `await writer.destroy()` before `rmSync`.
+> - Drop the dead alias `const stat = readFileSync;` from the test (plan artefact).
+
+- [x] **Step 1: Write failing test** (2026-05-01; dead `const stat = readFileSync;` line dropped)
 
 `packages/daemon/src/io/DiskWriter.test.ts`:
 
@@ -2399,9 +2405,9 @@ describe('DiskWriter', () => {
 });
 ```
 
-- [ ] **Step 2: Run, expect fail**
+- [x] **Step 2: Run, expect fail** (2026-05-01)
 
-- [ ] **Step 3: Implement `DiskWriter.ts`**
+- [x] **Step 3: Implement `DiskWriter.ts`** (2026-05-01; impl adds `destroy()` + `allStreams` tracker + `await once('close')` in `closeSession` per B3 amendment above)
 
 ```typescript
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -2485,9 +2491,9 @@ export class DiskWriter {
 }
 ```
 
-- [ ] **Step 4: Run, expect pass**
+- [x] **Step 4: Run, expect pass** (2026-05-01; 34 daemon tests pass)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit** (2026-05-01; SHA `304eeab`)
 
 ```bash
 git add packages/daemon
@@ -2502,7 +2508,14 @@ git commit -m "feat(daemon): DiskWriter with NDJSON streams and meta.json"
 - Create: `packages/daemon/src/core/Spawner.ts`
 - Create: `packages/daemon/src/core/Spawner.test.ts`
 
-- [ ] **Step 1: Write failing test**
+> **B3 amendments folded in (2026-05-01)**:
+> - Test "spawn creates session" uses `intervalMs: 50` (NOT 1) — under vmThreads pool a 1ms interval can fire before `spawn()` returns, causing a race. Test 2 `intervalMs: 5` unchanged.
+> - Test refactored: `dir` and `disk` hoisted to `beforeEach`/`afterEach`; `afterEach` is async and runs `await disk.destroy()` + `await new Promise(r => setTimeout(r, 20))` before `rmSync` — Windows file-handle release.
+> - daemon `tsconfig.json` `compilerOptions.lib` upgraded `ES2022` → `ES2023` to type `Array.prototype.findLast` used in test 3.
+> - Spawner `exitPromise.then(...)` now has a `.catch((err) => { logger.error(...); tree.update(id, {status:'crashed', endedAt}); procs.delete(id); })` (commit `c2687f6` after main impl) — prevents UnhandledPromiseRejection when real adapters reject.
+> - Pre-task: `@types/uuid` removed from daemon devDeps (commit `08bdb5f`) — uuid v14 ships its own types.
+
+- [x] **Step 1: Write failing test** (2026-05-01; intervalMs/disk-hoist amendments above)
 
 `packages/daemon/src/core/Spawner.test.ts`:
 
@@ -2624,9 +2637,9 @@ describe('Spawner', () => {
 });
 ```
 
-- [ ] **Step 2: Run, expect fail**
+- [x] **Step 2: Run, expect fail** (2026-05-01)
 
-- [ ] **Step 3: Implement `Spawner.ts`**
+- [x] **Step 3: Implement `Spawner.ts`** (2026-05-01; impl matches plan; added `.catch` on exitPromise per amendment above)
 
 ```typescript
 import { existsSync } from 'node:fs';
@@ -2755,9 +2768,9 @@ export class Spawner {
 }
 ```
 
-- [ ] **Step 4: Run, expect pass**
+- [x] **Step 4: Run, expect pass** (2026-05-01; 38 daemon tests pass)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit** (2026-05-01; SHA `3abf2d9` main + `c2687f6` exitPromise `.catch` fixup)
 
 ```bash
 git add packages/daemon

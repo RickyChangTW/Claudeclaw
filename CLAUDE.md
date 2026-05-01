@@ -153,15 +153,16 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-05-01，**Phase 3 執行中：Group 3a B2 完成（Tasks 3a.1–3a.5，11 task 中 5 個），下一步 B3 = Tasks 3a.6 + 3a.7 + 3a.8**
+**最後更新**：2026-05-01，**Phase 3 執行中：Group 3a B3 完成（Tasks 3a.1–3a.8，11 task 中 8 個），下一步 B4 = Tasks 3a.9 + 3a.10 + 3a.11（HttpServer/WSGateway/wire-up + smoke）**
 
 **所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
 
 **重啟後立刻做**（不要跳過）：
 1. 讀本檔（CLAUDE.md）+ `D:/workspace/CloudeClaw/PROGRESS.md`
-2. 摘要給使用者：「Group 2 全部完成（5/5 task：shared 已有完整 type 與 schema 公共介面，跨 package import 已驗證）。下一步 Group 3a：Daemon tracer-bullet（11 task：deps + logger / config / TokenAuth / AgentAdapter+FakeAdapter / Backlog / SessionTree / DiskWriter / Spawner / HttpServer+RestRouter / WSGateway / wire-up）」
-3. 先和使用者討論 Group 3a 的切片粒度（11 task 太多，可能要分 3–4 batch；不要直接派 implementer）
+2. 摘要給使用者：「Group 3a 已完成 8/11（B1+B2+B3：foundation / agent 抽象+Backlog / SessionTree+DiskWriter+Spawner）。Worktree HEAD `c2687f6`，38 daemon tests + 7 shared tests pass，lint 0。下一步 B4 = Tasks 3a.9（HttpServer + RestRouter）+ 3a.10（WSGateway）+ 3a.11（wire-up `index.ts` + manual smoke test）」
+3. 先確認使用者要 (a) 直接派 B4 implementer、(b) 看 worktree commit 歷史、或 (c) 改 B4 切片
 4. 接續執行使用 `superpowers:subagent-driven-development` skill。
+5. **不要重複前 8 個 task**，已 commit。
 5. **不要重複前面已完成的 task**，已 commit。
 
 **Group 2+ / 3a B1+ 重要 carry-forward**（每個 implementer prompt 必須帶）：
@@ -180,8 +181,20 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 - daemon utils：`logger`（debug/info/warn/error，env 控等級）、`paths.ts` (`resolvePaths`)、`loadConfig.ts` (`loadConfig`)、`auth/TokenAuth.ts` (`verifyAuthHeader`、`verifyTokenQuery`、constant-time)
 - daemon agents (B2 已建)：`agents/AgentAdapter.ts`（介面 + `AgentProcess` + `CloudeClawToolset`）、`agents/FakeAgentAdapter.ts`（`type='claude'` 站位）、`agents/registry.ts` (`createRegistry()`)
 - daemon io/utils (B2 已建)：`utils/sequences.ts` (`createSeqCounter(start=0)`，first `next()` 回 1)、`io/Backlog.ts`（byte-budget ring buffer + `since(seq)` 嚴格大於）
-- **`AgentProcess.stdout/stderr` 是 `Readable` 介面**（daemon 只讀的契約）；FakeAdapter 用 PassThrough 實作，shutdown 要 `.end()` 必須 cast；real PTY adapter 用 signals。Plan §3a.4 shutdown body 已 amended 反映這點
-- **B4 implementer 注意**：`Number(process.env.CLOUDECLAW_PORT ?? 8787)` 對 `'abc'` 回 `NaN`；HttpServer.listen 前要加 `if (Number.isNaN(port)) throw …` 守門
+- daemon core (B3 已建)：`core/SessionTree.ts`（in-memory tree + EventEmitter，event: created/updated/statusChanged/deleted）、`io/DiskWriter.ts`（NDJSON streams + meta.json + `destroy()` 處理 Windows file handles）、`core/Spawner.ts`（整合 registry+tree+disk+broadcast）
+- **`AgentProcess.stdout/stderr` 是 `Readable` 介面**（daemon 只讀的契約）；FakeAdapter 用 PassThrough 實作，shutdown 要 `.end()` 必須 cast；real PTY adapter 用 signals
+- **`@types/uuid` 已移除**（uuid v14 自帶）。daemon devDeps 只剩 `@types/ws`、`tsx`、`typescript`、`vitest`
+- **daemon `tsconfig.lib` 已升 ES2023**（`Array.findLast` 需要）；其他 package 仍 ES2022
+- **Windows file-handle 規律**：寫測試用 `mkdtempSync` + `rmSync` 時，若 test 開啟 streams（如 DiskWriter），`afterEach` 必須 async 並先 `await disk.destroy()`（會 await `'close'` event）才能 `rmSync`；Spawner test 還加 20ms `setTimeout` yield 讓 in-flight `closeSession` handler 完成
+- **vmThreads + 短 interval 競爭**：FakeAgentAdapter 在 vmThreads pool 下，`intervalMs: 1` 會在 spawn() 還沒回前 fire；測試要用 `intervalMs >= 50`
+- **B4 implementer 必帶的提示**：
+  - `Number(process.env.CLOUDECLAW_PORT ?? 8787)` 對 `'abc'` 回 `NaN`；HttpServer.listen 前要加 `if (Number.isNaN(port)) throw …` 守門
+  - HttpServer/WSGateway shutdown 路徑要 call `disk.destroy()` 釋放 file handles（B3 加的 method）
+  - WSGateway plug 進 `SpawnerOpts.broadcast: (event) => wsGateway.broadcastToAll(event)`；broadcast 是同步呼叫，內部不能 throw
+  - `Spawner.kill()` 是 async；REST DELETE handler 要 `await spawner.kill(id, mode)` 並處理「session not found」error
+  - `Spawner.exitPromise.then().catch(...)` 已加，real adapter 失敗會落 logger.error 並更新 tree → 'crashed'
+  - `SessionTree` 沒 persistence；daemon restart 後是空樹（B5/B5b 才考慮 hydrate from disk）
+  - 註冊 FakeAgentAdapter 在 `index.ts`：`registry.register(new FakeAgentAdapter())`（spec §3a 結尾 note 說 Group 3b 會替換成 ClaudeAgentAdapter）
 - node-pty (Group 3b Task 3b.4) 用 `import pty from 'node-pty'`（default export，CJS）
 
 **Worktree 操作授權**（使用者已給）：
