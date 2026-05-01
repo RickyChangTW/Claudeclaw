@@ -1469,14 +1469,14 @@ git commit -m "test(daemon): smoke test for @cloudeclaw/shared imports"
 - Create: `packages/daemon/src/utils/logger.ts`
 - Create: `packages/daemon/src/utils/logger.test.ts`
 
-- [ ] **Step 1: Install runtime deps**
+- [x] **Step 1: Install runtime deps** (2026-05-01; resolved `ws@^8.20.0`, `uuid@^14.0.0`, `zod@^4.4.1`, `@types/ws@^8.18.1`, `@types/uuid@^11.0.0`. Note: `@types/uuid` is deprecated — uuid v14 ships its own types. Kept for Phase 0 since no code uses uuid yet; B3 implementer should remove it before introducing the first `import { v4 } from 'uuid'`.)
 
 ```bash
 pnpm --filter @cloudeclaw/daemon add ws uuid zod
 pnpm --filter @cloudeclaw/daemon add -D @types/ws @types/uuid
 ```
 
-- [ ] **Step 2: Write the failing test**
+- [x] **Step 2: Write the failing test** (2026-05-01)
 
 `packages/daemon/src/utils/logger.test.ts`:
 
@@ -1507,14 +1507,14 @@ describe('logger', () => {
 });
 ```
 
-- [ ] **Step 3: Run test, expect fail**
+- [x] **Step 3: Run test, expect fail** (2026-05-01; FAIL as expected)
 
 ```bash
 pnpm --filter @cloudeclaw/daemon test
 ```
 Expected: cannot find `./logger.js`.
 
-- [ ] **Step 4: Implement `packages/daemon/src/utils/logger.ts`**
+- [x] **Step 4: Implement `packages/daemon/src/utils/logger.ts`** (2026-05-01)
 
 ```typescript
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -1544,14 +1544,14 @@ export const logger = {
 };
 ```
 
-- [ ] **Step 5: Run test, expect pass**
+- [x] **Step 5: Run test, expect pass** (2026-05-01; 5 daemon tests pass)
 
 ```bash
 pnpm --filter @cloudeclaw/daemon test
 ```
 Expected: all tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit** (2026-05-01; SHA `e541790`)
 
 ```bash
 git add packages/daemon pnpm-lock.yaml
@@ -1567,7 +1567,7 @@ git commit -m "feat(daemon): add logger utility and runtime deps (ws, uuid, zod)
 - Create: `packages/daemon/src/config/loadConfig.ts`
 - Create: `packages/daemon/src/config/loadConfig.test.ts`
 
-- [ ] **Step 1: Implement `paths.ts`**
+- [x] **Step 1: Implement `paths.ts`** (2026-05-01)
 
 `packages/daemon/src/config/paths.ts`:
 
@@ -1595,7 +1595,7 @@ export function resolvePaths(rootOverride?: string): Paths {
 }
 ```
 
-- [ ] **Step 2: Write the failing test**
+- [x] **Step 2: Write the failing test** (2026-05-01; `delete process.env.X` requires `// biome-ignore lint/performance/noDelete:` suppression — see fixup `1b16b7a`. Do NOT replace `delete` with `process.env.X = undefined` — the latter sets the value to the string `'undefined'`.)
 
 `packages/daemon/src/config/loadConfig.test.ts`:
 
@@ -1640,13 +1640,13 @@ describe('loadConfig', () => {
 });
 ```
 
-- [ ] **Step 3: Run, expect fail**
+- [x] **Step 3: Run, expect fail** (2026-05-01)
 
 ```bash
 pnpm --filter @cloudeclaw/daemon test
 ```
 
-- [ ] **Step 4: Implement `loadConfig.ts`**
+- [x] **Step 4: Implement `loadConfig.ts`** (2026-05-01; Biome `useTemplate` later collapsed string concat in error message to template literal — see fixup `1b16b7a`. **Forward concern for B4 / Task 3a.9**: `Number(process.env.CLOUDECLAW_PORT ?? 8787)` returns `NaN` for `'abc'`; add `if (Number.isNaN(port)) throw …` guard before `httpServer.listen(port)`.)
 
 `packages/daemon/src/config/loadConfig.ts`:
 
@@ -1688,9 +1688,9 @@ function readToken(paths: Paths): string | null {
 }
 ```
 
-- [ ] **Step 5: Run, expect pass**
+- [x] **Step 5: Run, expect pass** (2026-05-01; 9 daemon tests pass)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit** (2026-05-01; SHA `d67dac8` main + `1b16b7a` Biome fixup)
 
 ```bash
 git add packages/daemon
@@ -1705,7 +1705,7 @@ git commit -m "feat(daemon): add path resolver and config loader (env + auth.jso
 - Create: `packages/daemon/src/auth/TokenAuth.ts`
 - Create: `packages/daemon/src/auth/TokenAuth.test.ts`
 
-- [ ] **Step 1: Write failing test**
+- [x] **Step 1: Write failing test** (2026-05-01)
 
 `packages/daemon/src/auth/TokenAuth.test.ts`:
 
@@ -1741,9 +1741,9 @@ describe('verifyTokenQuery', () => {
 });
 ```
 
-- [ ] **Step 2: Run, expect fail**
+- [x] **Step 2: Run, expect fail** (2026-05-01)
 
-- [ ] **Step 3: Implement `TokenAuth.ts`**
+- [x] **Step 3: Implement `TokenAuth.ts`** (2026-05-01)
 
 ```typescript
 export function verifyAuthHeader(header: string | undefined, expected: string): boolean {
@@ -1768,9 +1768,9 @@ function constantTimeEquals(a: string, b: string): boolean {
 }
 ```
 
-- [ ] **Step 4: Run, expect pass**
+- [x] **Step 4: Run, expect pass** (2026-05-01; 16 daemon tests pass)
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit** (2026-05-01; SHA `87677ac`)
 
 ```bash
 git add packages/daemon

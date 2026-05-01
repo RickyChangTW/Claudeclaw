@@ -1,7 +1,7 @@
 # CloudeClaw 專案進度追蹤
 
 > **這個檔案是專案的活文件**：每次完成一個步驟就在這裡打勾，session 中斷時讀這份檔案就能接回。
-> 最後更新：2026-05-01（Group 2 完成 5/5：Tasks 2.1–2.5 全 done；下一步 Group 3a = Daemon tracer-bullet）
+> 最後更新：2026-05-01（Group 3a B1 完成：Tasks 3a.1–3a.3 done，11 中的 3 個；下一步 B2 = Tasks 3a.4 + 3a.5）
 
 ---
 
@@ -348,7 +348,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | **Phase 3：實作（subagent-driven 模式）** | 🟡 **進行中** |
 |   ├─ Group 1（project skeleton, 7 task） | ✅ 7/7 done |
 |   ├─ Group 2（shared contracts, 5 task） | ✅ 5/5 done |
-|   ├─ Group 3a（daemon tracer-bullet, 11 task） | ⬜ |
+|   ├─ Group 3a（daemon tracer-bullet, 11 task） | 🟡 3/11 done（B1 完成；B2/B3/B4 待） |
 |   ├─ Group 3b（daemon hardening, 13 task） | ⬜ |
 |   ├─ Group 4（frontend skeleton, 7 task） | ⬜ |
 |   ├─ Group 5a（frontend components 1/2, 5 task） | ⬜ |
@@ -381,6 +381,23 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | 2.4 REST contracts + tests | ✅ | `8a4d444`（4 tests）+ `4edc12a`（zod v4 `z.record(K,V)` 兩參數修正）+ `1d31172`（Biome 整理） |
 | **batch 2 plan 修補** | ✅ | master `e1e66b0`（plan line 1289 改成 `z.record(z.string(), z.string())` 並加 v4 註記） |
 | 2.5 Daemon-side cross-package import smoke | ✅ | `bbedc2e`（daemon 3 tests pass / 2 files）；Biome `organizeImports` 把 vitest 排到 shared imports 之後 |
+
+### Group 3a 進度（4 batch 切片：B1=3a.1-3 / B2=3a.4-5 / B3=3a.6-8 / B4=3a.9-11）
+
+| Task | Status | 主要 commits / 註記 |
+|---|---|---|
+| 3a.1 logger + deps（ws/uuid/zod/@types） | ✅ | `e541790`；`@types/uuid` deprecated 但保留至 B3 用 uuid 前 |
+| 3a.2 paths + loadConfig | ✅ | `d67dac8`（4 tests）；`useTemplate` Biome rule 後修；**B4 注意**：CLOUDECLAW_PORT NaN guard |
+| 3a.3 TokenAuth（Bearer + query + constant-time） | ✅ | `87677ac`（7 tests） |
+| **B1 後修補** | ✅ | `1b16b7a`（Biome `useTemplate` 與 `delete process.env` 用 `// biome-ignore`） |
+| 3a.4 AgentAdapter + FakeAgentAdapter + registry | ⬜ | B2 |
+| 3a.5 Sequences + Backlog ring buffer | ⬜ | B2 |
+| 3a.6 SessionTree (in-memory) | ⬜ | B3 |
+| 3a.7 DiskWriter (NDJSON) | ⬜ | B3 |
+| 3a.8 Spawner（整合 4-7） | ⬜ | B3 |
+| 3a.9 HttpServer + RestRouter | ⬜ | B4 |
+| 3a.10 WSGateway | ⬜ | B4 |
+| 3a.11 Wire-up `index.ts` + manual smoke | ⬜ | B4 |
 
 ---
 

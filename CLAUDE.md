@@ -153,7 +153,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-05-01，**Phase 3 執行中：Group 2 完成 5/5（Tasks 2.1–2.5 全 done），下一步 Group 3a = Daemon tracer-bullet（11 task）**
+**最後更新**：2026-05-01，**Phase 3 執行中：Group 3a B1 完成（Tasks 3a.1–3a.3，11 task 中 3 個），下一步 B2 = Tasks 3a.4 + 3a.5**
 
 **所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
 
@@ -164,7 +164,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 4. 接續執行使用 `superpowers:subagent-driven-development` skill。
 5. **不要重複前面已完成的 task**，已 commit。
 
-**Group 2+ 重要 carry-forward**（每個 Group 3+ implementer prompt 必須帶）：
+**Group 2+ / 3a B1+ 重要 carry-forward**（每個 implementer prompt 必須帶）：
 - **zod 已是 v4（`^4.4.1`）**，不是 v3
 - `.deepPartial()` 不存在 → 用 nested `.partial()`（plan §2.4 已改）
 - `z.record()` **必須兩參數** `z.record(K, V)`（plan line 1289 已改）；單參 form 在 v4 是 TS error
@@ -172,9 +172,14 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 - vitest `pool: 'vmThreads'` 已套到 shared / daemon；新加 vitest config 都要有
 - Biome `files.ignore` 已加 `**/test-results`、`**/playwright-report`、`**/coverage`
 - Biome `organizeImports`：workspace 套件（`@cloudeclaw/*`）排在 npm 套件（`vitest` 等）之前。寫 test 時直接照 plan 順序，commit 前 lint 會自動 reorder
+- Biome `useTemplate`：error message 等用 `+` 連接的字串會被要求改 template literal。可預先寫 `` `${a}${b}` `` 形式
+- Biome `noDelete`：在 test `afterEach` 中清 `process.env.X` 必須用 `delete process.env.X` + `// biome-ignore lint/performance/noDelete: process.env cleanup requires delete to actually unset the variable`。**禁止用** `process.env.X = undefined`（會把值設成字串 `'undefined'`）
 - shared barrel 現有 6 個 `export *`：agent / session / project / settings / wsEvents / restContracts
 - daemon 已驗證可成功 import shared 的 value（`DEFAULT_SETTINGS`）與 type（`SessionNode`、`ServerEvent`），workspace 解析無問題
-- node-pty (Group 3 Task 3b.4) 用 `import pty from 'node-pty'`（default export，CJS）
+- daemon deps：`ws@^8.20.0`、`uuid@^14.0.0`、`zod@^4.4.1`、`@types/ws@^8.18.1`；`@types/uuid@^11.0.0` 已 deprecated（uuid v14 自帶 types），**B3 implementer 開始用 uuid 前要把 `@types/uuid` 從 daemon devDeps 移除**
+- daemon utils：`logger`（debug/info/warn/error，env 控等級）、`paths.ts` (`resolvePaths`)、`loadConfig.ts` (`loadConfig`)、`auth/TokenAuth.ts` (`verifyAuthHeader`、`verifyTokenQuery`、constant-time)
+- **B4 implementer 注意**：`Number(process.env.CLOUDECLAW_PORT ?? 8787)` 對 `'abc'` 回 `NaN`；HttpServer.listen 前要加 `if (Number.isNaN(port)) throw …` 守門
+- node-pty (Group 3b Task 3b.4) 用 `import pty from 'node-pty'`（default export，CJS）
 
 **Worktree 操作授權**（使用者已給）：
 - 在 `D:\workspace\CloudeClaw\` 全目錄下所有 file / pnpm / git / 背景程序操作預先授權，無需請示
