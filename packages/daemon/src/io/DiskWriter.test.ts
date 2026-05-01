@@ -11,8 +11,8 @@ describe('DiskWriter', () => {
     dir = mkdtempSync(join(tmpdir(), 'cloudeclaw-disk-'));
     writer = new DiskWriter(dir);
   });
-  afterEach(() => {
-    writer.destroy(); // close open streams before removing dir (Windows file-lock safety)
+  afterEach(async () => {
+    await writer.destroy(); // close open streams before removing dir (Windows file-lock safety)
     rmSync(dir, { recursive: true, force: true });
   });
 
