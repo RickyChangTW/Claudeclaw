@@ -11,7 +11,9 @@ describe('loadConfig', () => {
   });
   afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
+    // biome-ignore lint/performance/noDelete: process.env cleanup requires delete to actually unset the variable
     delete process.env.CLOUDECLAW_TOKEN;
+    // biome-ignore lint/performance/noDelete: process.env cleanup requires delete to actually unset the variable
     delete process.env.CLOUDECLAW_PORT;
   });
 

@@ -13,8 +13,7 @@ export function loadConfig(opts?: { rootOverride?: string }): DaemonConfig {
   const token = readToken(paths);
   if (!token) {
     throw new Error(
-      'No token configured: set CLOUDECLAW_TOKEN env var or write { "token": "..." } to ' +
-        paths.authFile,
+      `No token configured: set CLOUDECLAW_TOKEN env var or write { "token": "..." } to ${paths.authFile}`,
     );
   }
   const port = Number(process.env.CLOUDECLAW_PORT ?? 8787);
