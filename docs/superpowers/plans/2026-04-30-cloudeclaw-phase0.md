@@ -1788,7 +1788,7 @@ git commit -m "feat(daemon): add Bearer/query token verification with constant-t
 - Create: `packages/daemon/src/agents/registry.ts`
 - Create: `packages/daemon/src/agents/registry.test.ts`
 
-- [ ] **Step 1: Implement `AgentAdapter.ts`**
+- [x] **Step 1: Implement `AgentAdapter.ts`** (2026-05-01)
 
 ```typescript
 import type { Readable, Writable } from 'node:stream';
@@ -1829,7 +1829,7 @@ export interface AgentAdapter {
 }
 ```
 
-- [ ] **Step 2: Write the failing test for FakeAgentAdapter**
+- [x] **Step 2: Write the failing test for FakeAgentAdapter** (2026-05-01)
 
 `packages/daemon/src/agents/FakeAgentAdapter.test.ts`:
 
@@ -1876,9 +1876,9 @@ describe('FakeAgentAdapter', () => {
 });
 ```
 
-- [ ] **Step 3: Run, expect fail**
+- [x] **Step 3: Run, expect fail** (2026-05-01)
 
-- [ ] **Step 4: Implement `FakeAgentAdapter.ts`**
+- [x] **Step 4: Implement `FakeAgentAdapter.ts`** (2026-05-01; plan body amended above to use `stdout.end()` + `(proc.stderr as PassThrough).end()` — original `proc.stdout.end()`/`proc.stderr.end()` would not compile because `AgentProcess.stdout/stderr` are typed `Readable` which has no `.end()`)
 
 ```typescript
 import { PassThrough } from 'node:stream';
@@ -1943,8 +1943,12 @@ export class FakeAgentAdapter implements AgentAdapter {
       _fakeResolveExit?: (v: { code: number | null; signal: string | null }) => void;
     };
     if (stdout._fakeInterval) clearInterval(stdout._fakeInterval);
-    proc.stdout.end();
-    proc.stderr.end();
+    // NOTE: AgentProcess.stdout/stderr are typed Readable (correct contract since
+    // daemon only reads). FakeAdapter creates them as PassThrough so .end() works,
+    // but the type assertion is required. Real PTY adapters (Group 3b) use
+    // process.kill / signals instead of .end().
+    stdout.end();
+    (proc.stderr as PassThrough).end();
     stdout._fakeResolveExit?.({
       code: null,
       signal: mode === 'force' ? 'SIGTERM' : 'SIGINT',
@@ -1957,9 +1961,9 @@ export class FakeAgentAdapter implements AgentAdapter {
 }
 ```
 
-- [ ] **Step 5: Run, expect pass**
+- [x] **Step 5: Run, expect pass** (2026-05-01)
 
-- [ ] **Step 6: Write registry test**
+- [x] **Step 6: Write registry test** (2026-05-01)
 
 `packages/daemon/src/agents/registry.test.ts`:
 
@@ -1989,7 +1993,7 @@ describe('AgentRegistry', () => {
 });
 ```
 
-- [ ] **Step 7: Implement `registry.ts`**
+- [x] **Step 7: Implement `registry.ts`** (2026-05-01)
 
 ```typescript
 import type { AgentType } from '@cloudeclaw/shared';
@@ -2017,9 +2021,9 @@ export function createRegistry(): AgentRegistry {
 }
 ```
 
-- [ ] **Step 8: Run, expect pass**
+- [x] **Step 8: Run, expect pass** (2026-05-01; 22 daemon tests pass)
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit** (2026-05-01; SHA `36c545f`)
 
 ```bash
 git add packages/daemon
@@ -2036,7 +2040,7 @@ git commit -m "feat(daemon): AgentAdapter interface, FakeAgentAdapter, and regis
 - Create: `packages/daemon/src/io/Backlog.ts`
 - Create: `packages/daemon/src/io/Backlog.test.ts`
 
-- [ ] **Step 1: Sequences test**
+- [x] **Step 1: Sequences test** (2026-05-01)
 
 `packages/daemon/src/utils/sequences.test.ts`:
 
@@ -2060,7 +2064,7 @@ describe('createSeqCounter', () => {
 });
 ```
 
-- [ ] **Step 2: Implement `sequences.ts`**
+- [x] **Step 2: Implement `sequences.ts`** (2026-05-01)
 
 ```typescript
 export interface SeqCounter {
@@ -2077,7 +2081,7 @@ export function createSeqCounter(start = 0): SeqCounter {
 }
 ```
 
-- [ ] **Step 3: Backlog test**
+- [x] **Step 3: Backlog test** (2026-05-01)
 
 `packages/daemon/src/io/Backlog.test.ts`:
 
@@ -2107,7 +2111,7 @@ describe('Backlog', () => {
 });
 ```
 
-- [ ] **Step 4: Implement `Backlog.ts`**
+- [x] **Step 4: Implement `Backlog.ts`** (2026-05-01)
 
 ```typescript
 export interface BacklogEntry {
@@ -2142,9 +2146,9 @@ export class Backlog {
 }
 ```
 
-- [ ] **Step 5: Run, expect pass**
+- [x] **Step 5: Run, expect pass** (2026-05-01; 26 daemon tests pass)
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit** (2026-05-01; SHA `47ef13e`)
 
 ```bash
 git add packages/daemon

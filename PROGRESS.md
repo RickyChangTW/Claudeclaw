@@ -1,7 +1,7 @@
 # CloudeClaw 專案進度追蹤
 
 > **這個檔案是專案的活文件**：每次完成一個步驟就在這裡打勾，session 中斷時讀這份檔案就能接回。
-> 最後更新：2026-05-01（Group 3a B1 完成：Tasks 3a.1–3a.3 done，11 中的 3 個；下一步 B2 = Tasks 3a.4 + 3a.5）
+> 最後更新：2026-05-01（Group 3a B2 完成：Tasks 3a.1–3a.5 done，11 中的 5 個；下一步 B3 = Tasks 3a.6 + 3a.7 + 3a.8）
 
 ---
 
@@ -348,7 +348,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | **Phase 3：實作（subagent-driven 模式）** | 🟡 **進行中** |
 |   ├─ Group 1（project skeleton, 7 task） | ✅ 7/7 done |
 |   ├─ Group 2（shared contracts, 5 task） | ✅ 5/5 done |
-|   ├─ Group 3a（daemon tracer-bullet, 11 task） | 🟡 3/11 done（B1 完成；B2/B3/B4 待） |
+|   ├─ Group 3a（daemon tracer-bullet, 11 task） | 🟡 5/11 done（B1+B2 完成；B3/B4 待） |
 |   ├─ Group 3b（daemon hardening, 13 task） | ⬜ |
 |   ├─ Group 4（frontend skeleton, 7 task） | ⬜ |
 |   ├─ Group 5a（frontend components 1/2, 5 task） | ⬜ |
@@ -390,8 +390,8 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 | 3a.2 paths + loadConfig | ✅ | `d67dac8`（4 tests）；`useTemplate` Biome rule 後修；**B4 注意**：CLOUDECLAW_PORT NaN guard |
 | 3a.3 TokenAuth（Bearer + query + constant-time） | ✅ | `87677ac`（7 tests） |
 | **B1 後修補** | ✅ | `1b16b7a`（Biome `useTemplate` 與 `delete process.env` 用 `// biome-ignore`） |
-| 3a.4 AgentAdapter + FakeAgentAdapter + registry | ⬜ | B2 |
-| 3a.5 Sequences + Backlog ring buffer | ⬜ | B2 |
+| 3a.4 AgentAdapter + FakeAgentAdapter + registry | ✅ | `36c545f`（6 tests）；plan §3a.4 shutdown body amended：`Readable.end()` 不存在，改用 `stdout.end()` + `(proc.stderr as PassThrough).end()` cast |
+| 3a.5 Sequences + Backlog ring buffer | ✅ | `47ef13e`（4 tests）；`Backlog.size()` 命名歧義（傳回 entry 數，非 byte 數）— 需要時可再加 `byteSize()` |
 | 3a.6 SessionTree (in-memory) | ⬜ | B3 |
 | 3a.7 DiskWriter (NDJSON) | ⬜ | B3 |
 | 3a.8 Spawner（整合 4-7） | ⬜ | B3 |

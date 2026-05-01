@@ -153,7 +153,7 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 
 ## 當前狀態快照（每次 checkpoint 時更新）
 
-**最後更新**：2026-05-01，**Phase 3 執行中：Group 3a B1 完成（Tasks 3a.1–3a.3，11 task 中 3 個），下一步 B2 = Tasks 3a.4 + 3a.5**
+**最後更新**：2026-05-01，**Phase 3 執行中：Group 3a B2 完成（Tasks 3a.1–3a.5，11 task 中 5 個），下一步 B3 = Tasks 3a.6 + 3a.7 + 3a.8**
 
 **所在位置**：Phase 3 實作中。Plan 採 `superpowers:subagent-driven-development` 執行。在 git worktree `D:\workspace\CloudeClaw\.worktrees\phase0`，branch `feature/phase0`。
 
@@ -178,6 +178,9 @@ CloudeClaw 是一個**本地 Web App**，用來同時管理多個 Claude Code CL
 - daemon 已驗證可成功 import shared 的 value（`DEFAULT_SETTINGS`）與 type（`SessionNode`、`ServerEvent`），workspace 解析無問題
 - daemon deps：`ws@^8.20.0`、`uuid@^14.0.0`、`zod@^4.4.1`、`@types/ws@^8.18.1`；`@types/uuid@^11.0.0` 已 deprecated（uuid v14 自帶 types），**B3 implementer 開始用 uuid 前要把 `@types/uuid` 從 daemon devDeps 移除**
 - daemon utils：`logger`（debug/info/warn/error，env 控等級）、`paths.ts` (`resolvePaths`)、`loadConfig.ts` (`loadConfig`)、`auth/TokenAuth.ts` (`verifyAuthHeader`、`verifyTokenQuery`、constant-time)
+- daemon agents (B2 已建)：`agents/AgentAdapter.ts`（介面 + `AgentProcess` + `CloudeClawToolset`）、`agents/FakeAgentAdapter.ts`（`type='claude'` 站位）、`agents/registry.ts` (`createRegistry()`)
+- daemon io/utils (B2 已建)：`utils/sequences.ts` (`createSeqCounter(start=0)`，first `next()` 回 1)、`io/Backlog.ts`（byte-budget ring buffer + `since(seq)` 嚴格大於）
+- **`AgentProcess.stdout/stderr` 是 `Readable` 介面**（daemon 只讀的契約）；FakeAdapter 用 PassThrough 實作，shutdown 要 `.end()` 必須 cast；real PTY adapter 用 signals。Plan §3a.4 shutdown body 已 amended 反映這點
 - **B4 implementer 注意**：`Number(process.env.CLOUDECLAW_PORT ?? 8787)` 對 `'abc'` 回 `NaN`；HttpServer.listen 前要加 `if (Number.isNaN(port)) throw …` 守門
 - node-pty (Group 3b Task 3b.4) 用 `import pty from 'node-pty'`（default export，CJS）
 
