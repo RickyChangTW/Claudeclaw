@@ -93,23 +93,29 @@ export class Spawner {
       });
     });
 
-    proc.exitPromise.then(async ({ code, signal }) => {
-      const status = code === 0 ? 'terminated' : 'crashed';
-      this.opts.tree.update(id, {
-        status,
-        exitCode: code ?? undefined,
-        endedAt: Date.now(),
+    proc.exitPromise
+      .then(async ({ code, signal }) => {
+        const status = code === 0 ? 'terminated' : 'crashed';
+        this.opts.tree.update(id, {
+          status,
+          exitCode: code ?? undefined,
+          endedAt: Date.now(),
+        });
+        this.opts.broadcast({
+          kind: 'session.statusChanged',
+          sessionId: id,
+          status,
+          exitCode: code ?? undefined,
+        });
+        await this.opts.disk.closeSession(id);
+        this.procs.delete(id);
+        logger.info('session ended', { id, code, signal });
+      })
+      .catch((err) => {
+        logger.error('exitPromise rejected', { id, err: String(err) });
+        this.opts.tree.update(id, { status: 'crashed', endedAt: Date.now() });
+        this.procs.delete(id);
       });
-      this.opts.broadcast({
-        kind: 'session.statusChanged',
-        sessionId: id,
-        status,
-        exitCode: code ?? undefined,
-      });
-      await this.opts.disk.closeSession(id);
-      this.procs.delete(id);
-      logger.info('session ended', { id, code, signal });
-    });
 
     return id;
   }
